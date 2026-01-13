@@ -1,0 +1,295 @@
+---
+title: "Figure3"
+output:
+  html_document:
+    df_print: paged
+  pdf_document: default
+---
+
+Load packages
+```{r libraries, results = "hide", message = FALSE, warning = FALSE}
+library(tidyverse)
+library(readxl)
+library(ggpmisc)
+library(Matrix)
+library(lmerTest)
+require(cowplot)
+library(gridExtra)
+library(ggbeeswarm)
+library(reshape2)
+library(performance)
+library(ggeffects)
+require("gnew_idnoExtra")
+library(latex2exp)
+library(stringr)
+library(ggtext)
+library(writexl)
+library(rlang)
+library(purrr)
+library(ggpubr)
+library(fuzzyjoin)
+
+```
+
+```{r}
+data <- read_excel("/vf/users/MRPAD/All_non_MRI_data/ADNI_data/Make_figures/Finalized_Figure_and_results/Revision_to_JCI/Save_datapoint/Supporting data values.xlsx", sheet = "Figure3D") %>%
+  mutate(Sex = as.factor(Sex),
+         two_group = as.factor(two_group),
+         new_idno = as.factor(new_idno))
+```
+
+%%%%%%%%%%%%%%%%%%%
+Create a list to contain all the regression results
+%%%%%%%%%%%%%%%%
+```{r}
+fit_list <- list()
+```
+
+%%%%%%%%%%%%%%%%%%%
+NDI predicts future CDRSB
+%%%%%%%%%%%%%%%%
+
+```{r}
+#Check if age is normalized at baseline
+sd(data %>% distinct(new_idno, .keep_all = T) %>% pull(first_mri_age_norm))
+
+#Check if NDI is normalized at baseline
+sd(data %>% distinct(new_idno, .keep_all = T) %>% pull(ADI_NODDI))
+
+#check if sex, diagnosis, new_idno are factors
+class(data$Sex)
+class(data$two_group)
+class(data$new_idno)
+
+#check if time is numeric
+class(data$time_to_mri)
+               
+
+
+quant2 <- data %>%
+  distinct(new_idno, .keep_all = TRUE) %>%
+  select(ADI_NODDI) %>%
+  pull() %>%
+  quantile(probs = c(0.25, 0.50, 0.75))
+quant2_labels <- as.character(quant2)
+
+
+data <- data %>%
+  mutate(facet = two_group)
+
+data$two_group <- as.factor(data$two_group)
+data <- within(data, two_group <- relevel(two_group, ref = "CI"))
+
+formula <- as.formula('CDRSB ~ first_mri_age_norm + Sex + two_group*time_to_mri*ADI_NODDI+ (1|new_idno)')
+fit <- lmer(formula, data = data)
+summary(fit)
+
+predictions <- ggpredict(fit, terms = c(paste0("time_to_mri[",
+                               paste(seq(from = 0, to = 6, length.out = 10), collapse = ", "), "]"),
+                               paste0("ADI_NODDI[", paste(quant2[c("25%","50%","75%")], collapse = ", "), "]"), 
+                               "two_group")) 
+pr <- ggplot()+
+      # geom_line(data = data, aes(x = time_to_mri, y = CDRSB, group = new_idno, color = group), alpha = 0.3) +
+      # geom_point(data = data, aes(x = time_to_mri, y = CDRSB, color = group), alpha = 0.3, size = 0.5) +
+      geom_line(data = predictions, aes(x = x, y = predicted, color = group), size = 1) +
+      geom_ribbon(data = predictions, aes(x = x, y = predicted, ymin = conf.low, ymax = conf.high, fill = group), alpha = 0.2) +
+      labs(
+        title = sprintf(""),
+        x = "Time",
+        y = "CDRSB",
+        color = "Quantiles",  # Ensure 'parameter' is defined somewhere or use a string
+        fill = "Quantiles"    # Ensure 'parameter' is defined somewhere or use a string
+      ) +
+      facet_wrap(facets = ~facet) + 
+      theme_bw() +
+      scale_color_manual(
+        values = setNames(c("red", "blue", "green"), quant2_labels),
+        labels = setNames(c("Low", "Middle", "High"), quant2_labels)
+      ) +
+      scale_fill_manual(
+        values = setNames(c("red", "blue", "green"), quant2_labels),
+        labels = setNames(c("Low", "Middle", "High"), quant2_labels)
+      ) +
+  ylim(-1,7)
+
+
+
+print(pr)
+
+
+ggsave(file.path('/vf/users/MRPAD/All_non_MRI_data/ADNI_data/Make_figures/Finalized_Figure_and_results/Revision_to_JCI/Save_datapoint/Figure3/Figure3D/', paste("Panel D_ADI_NODDI_predicts_prospective_CDRSB", ".pdf", sep = "")), pr, width = 6, height = 3, units = "in", dpi = 600)
+
+fit_list$NDI_predicts_prospective_CDRSB <- as.data.frame(
+  format(coef(summary(fit)), scientific = TRUE, digits = 3)
+)
+```
+
+%%%%%%%%%%%%%%%%%%%
+CNDI predicts future CDRSB
+%%%%%%%%%%%%%%%%
+
+```{r}
+#Check if age is normalized at baseline
+sd(data %>% distinct(new_idno, .keep_all = T) %>% pull(first_mri_age_norm))
+
+#Check if NDI is normalized at baseline
+sd(data %>% distinct(new_idno, .keep_all = T) %>% pull(ADI_CNODDI))
+
+#check if sex, diagnosis, new_idno are factors
+class(data$Sex)
+class(data$two_group)
+class(data$new_idno)
+
+#check if time is numeric
+class(data$time_to_mri)
+
+quant2 <- data %>%
+  distinct(new_idno, .keep_all = TRUE) %>%
+  select(ADI_CNODDI) %>%
+  pull() %>%
+  quantile(probs = c(0.25, 0.50, 0.75))
+quant2_labels <- as.character(quant2)
+
+
+data <- data %>%
+  mutate(facet = two_group)
+
+data$two_group <- as.factor(data$two_group)
+data <- within(data, two_group <- relevel(two_group, ref = "CI"))
+
+formula <- as.formula('CDRSB ~ first_mri_age_norm + Sex + two_group*time_to_mri*ADI_CNODDI+ (1|new_idno)')
+fit <- lmer(formula, data = data)
+summary(fit)
+
+predictions <- ggpredict(fit, terms = c(paste0("time_to_mri[",
+                               paste(seq(from = 0, to = 6, length.out = 10), collapse = ", "), "]"),
+                               paste0("ADI_CNODDI[", paste(quant2[c("25%","50%","75%")], collapse = ", "), "]"), 
+                               "two_group")) 
+pr <- ggplot()+
+      # geom_line(data = data, aes(x = time_to_mri, y = CDRSB, group = new_idno, color = group), alpha = 0.3) +
+      # geom_point(data = data, aes(x = time_to_mri, y = CDRSB, color = group), alpha = 0.3, size = 0.5) +
+      geom_line(data = predictions, aes(x = x, y = predicted, color = group), size = 1) +
+      geom_ribbon(data = predictions, aes(x = x, y = predicted, ymin = conf.low, ymax = conf.high, fill = group), alpha = 0.2) +
+      labs(
+        title = sprintf(""),
+        x = "Time",
+        y = "CDRSB",
+        color = "Quantiles",  # Ensure 'parameter' is defined somewhere or use a string
+        fill = "Quantiles"    # Ensure 'parameter' is defined somewhere or use a string
+      ) +
+      facet_wrap(facets = ~facet) + 
+      theme_bw() +
+      scale_color_manual(
+        values = setNames(c("red", "blue", "green"), quant2_labels),
+        labels = setNames(c("Low", "Middle", "High"), quant2_labels)
+      ) +
+      scale_fill_manual(
+        values = setNames(c("red", "blue", "green"), quant2_labels),
+        labels = setNames(c("Low", "Middle", "High"), quant2_labels)
+      ) +
+  ylim(-1,7)
+
+
+
+print(pr)
+
+
+ggsave(file.path('/vf/users/MRPAD/All_non_MRI_data/ADNI_data/Make_figures/Finalized_Figure_and_results/Revision_to_JCI/Save_datapoint/Figure3/Figure3D/', paste("Panel D_ADI_CNODDI_predicts_prospective_CDRSB", ".pdf", sep = "")), pr, width = 6, height = 3, units = "in", dpi = 600)
+
+fit_list$CNDI_predicts_prospective_CDRSB <- as.data.frame(
+  format(coef(summary(fit)), scientific = TRUE, digits = 3)
+)
+```
+
+%%%%%%%%%%%%%%%%%%%
+f predicts future CDRSB
+%%%%%%%%%%%%%%%%
+
+```{r}
+#Check if age is normalized at baseline
+sd(data %>% distinct(new_idno, .keep_all = T) %>% pull(first_mri_age_norm))
+
+#Check if NDI is normalized at baseline
+sd(data %>% distinct(new_idno, .keep_all = T) %>% pull(ADI_SMI))
+
+#check if sex, diagnosis, new_idno are factors
+class(data$Sex)
+class(data$two_group)
+class(data$new_idno)
+
+#check if time is numeric
+class(data$time_to_mri)
+
+
+quant2 <- data %>%
+  distinct(new_idno, .keep_all = TRUE) %>%
+  select(ADI_SMI) %>%
+  pull() %>%
+  quantile(probs = c(0.25, 0.50, 0.75))
+quant2_labels <- as.character(quant2)
+
+
+data <- data %>%
+  mutate(facet = two_group)
+
+data$two_group <- as.factor(data$two_group)
+data <- within(data, two_group <- relevel(two_group, ref = "CI"))
+
+formula <- as.formula('CDRSB ~ first_mri_age_norm + Sex + two_group*time_to_mri*ADI_SMI+ (1|new_idno)')
+fit <- lmer(formula, data = data)
+summary(fit)
+
+predictions <- ggpredict(fit, terms = c(paste0("time_to_mri[",
+                               paste(seq(from = 0, to = 6, length.out = 10), collapse = ", "), "]"),
+                               paste0("ADI_SMI[", paste(quant2[c("25%","50%","75%")], collapse = ", "), "]"), 
+                               "two_group")) 
+pr <- ggplot()+
+      # geom_line(data = data, aes(x = time_to_mri, y = CDRSB, group = new_idno, color = group), alpha = 0.3) +
+      # geom_point(data = data, aes(x = time_to_mri, y = CDRSB, color = group), alpha = 0.3, size = 0.5) +
+      geom_line(data = predictions, aes(x = x, y = predicted, color = group), size = 1) +
+      geom_ribbon(data = predictions, aes(x = x, y = predicted, ymin = conf.low, ymax = conf.high, fill = group), alpha = 0.2) +
+      labs(
+        title = sprintf(""),
+        x = "Time",
+        y = "CDRSB",
+        color = "Quantiles",  # Ensure 'parameter' is defined somewhere or use a string
+        fill = "Quantiles"    # Ensure 'parameter' is defined somewhere or use a string
+      ) +
+      facet_wrap(facets = ~facet) + 
+      theme_bw() +
+      scale_color_manual(
+        values = setNames(c("red", "blue", "green"), quant2_labels),
+        labels = setNames(c("Low", "Middle", "High"), quant2_labels)
+      ) +
+      scale_fill_manual(
+        values = setNames(c("red", "blue", "green"), quant2_labels),
+        labels = setNames(c("Low", "Middle", "High"), quant2_labels)
+      ) +
+  ylim(-1,7)
+
+
+
+print(pr)
+
+
+ggsave(file.path('/vf/users/MRPAD/All_non_MRI_data/ADNI_data/Make_figures/Finalized_Figure_and_results/Revision_to_JCI/Save_datapoint/Figure3/Figure3D/', paste("Panel D_ADI_SMI_predicts_prospective_CDRSB", ".pdf", sep = "")), pr, width = 6, height = 3, units = "in", dpi = 600)
+
+
+fit_list$f_predicts_prospective_CDRSB <- as.data.frame(
+  format(coef(summary(fit)), scientific = TRUE, digits = 3)
+)
+```
+
+
+```{r}
+my_list <- lapply(fit_list, function(df) {
+  df <- cbind(Term = rownames(df), df)  # Add row names as a column
+  rownames(df) <- NULL  # Remove default row names
+  return(df)
+})
+
+my_list <- my_list[c("NDI_predicts_prospective_CDRSB", "CNDI_predicts_prospective_CDRSB", "f_predicts_prospective_CDRSB")]
+
+
+write_xlsx(my_list, "/vf/users/MRPAD/All_non_MRI_data/ADNI_data/Make_figures/Finalized_Figure_and_results/Revision_to_JCI/Save_datapoint/Figure3/Figure3D/Results for figure 3D.xlsx")
+```

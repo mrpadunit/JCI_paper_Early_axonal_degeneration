@@ -1,0 +1,479 @@
+---
+title: "R Notebook"
+output:
+  html_document:
+    df_print: paged
+  pdf_document: default
+---
+
+
+Load packages
+```{r libraries}
+library(tidyverse)
+library(readxl)
+library(ggpmisc)
+library(Matrix)
+library(lmerTest)
+require(cowplot)
+library(gridExtra)
+library(ggbeeswarm)
+library(reshape2)
+library(performance)
+library(ggeffects)
+require("gridExtra")
+library(latex2exp)
+library(stringr)
+library(ggtext)
+library(writexl)
+library(grid)
+
+```
+
+```{r}
+AMY_limited <- read_excel("/vf/users/MRPAD/All_non_MRI_data/ADNI_data/Make_figures/Finalized_Figure_and_results/Revision_to_JCI/Save_datapoint/Supporting data values.xlsx", sheet = "Figure5D") %>%
+  mutate(Sex = as.factor(Sex),
+         two_group = as.factor(two_group))
+
+TAU_limited <- read_excel("/vf/users/MRPAD/All_non_MRI_data/ADNI_data/Make_figures/Finalized_Figure_and_results/Revision_to_JCI/Save_datapoint/Supporting data values.xlsx", sheet = "Figure5E") %>%
+  mutate(Sex = as.factor(Sex),
+         two_group = as.factor(two_group))
+
+MRI_in_AMY_limited <- read_excel("/vf/users/MRPAD/All_non_MRI_data/ADNI_data/Make_figures/Finalized_Figure_and_results/Revision_to_JCI/Save_datapoint/Supporting data values.xlsx", sheet = "Figure5I") %>%
+  mutate(Sex = as.factor(Sex),
+         two_group = as.factor(two_group))
+
+MRI_in_TAU_limited <- read_excel("/vf/users/MRPAD/All_non_MRI_data/ADNI_data/Make_figures/Finalized_Figure_and_results/Revision_to_JCI/Save_datapoint/Supporting data values.xlsx", sheet = "Figure5J") %>%
+  mutate(Sex = as.factor(Sex),
+         two_group = as.factor(two_group))
+
+```
+
+%%%%%%%%%%%%%%%%%%%
+Plot AMY_limited anchored at first Amyloid scan
+%%%%%%%%%%%%%%%%
+
+```{r}
+plot <- ggplot(AMY_limited,
+                aes(x = time_exact_forward, y = new_idno, group = new_idno)) +
+  geom_line(size = 0.3, colour = "black") +
+  geom_point(aes(fill = two_group), size = 2, shape = 21, color = "black", stroke = 0.2) + 
+  theme_bw() + 
+  labs(title = "Longitudinal amyloid PET anchored at the first PET",
+       x = "Time (yrs)",
+       y = "Participants ordered by baseline cognition",
+       fill = "Diagnosis") +  # Change 'fill' to 'colour' for the legend title
+  theme(
+    plot.title = element_text(hjust = 0.5, size = 8),    # Set title size to 14
+    axis.title.x = element_text(size = 8),               # Set x-axis label size to 14
+    axis.title.y = element_text(size = 8),               # Set y-axis label size to 14
+    panel.border = element_blank(),                       # Remove the upper and right box lines
+    axis.line = element_line(color = "black"),            # Keep the axis lines
+    panel.grid.major.x = element_blank(),                 # Remove vertical grid lines
+    panel.grid.minor.x = element_blank(),    
+    panel.grid.major.y = element_blank(),                 # Remove horizontal grid lines
+    panel.grid.minor.y = element_blank(),
+    legend.background = element_rect(fill = "white", color = NA),  # White background for the legend
+    legend.box.background = element_blank(),              # Remove any box around the legend
+    axis.ticks.y = element_blank(),                       # Remove y-axis ticks
+    axis.text.y = element_blank()                         # Remove y-axis tick labels
+  ) + 
+  ylim(0,205) + xlim(0,5)
+
+print(plot)
+
+ggsave(file.path('/vf/users/MRPAD/All_non_MRI_data/ADNI_data/Make_figures/Finalized_Figure_and_results/Revision_to_JCI/Save_datapoint/Figure5/Figure5D/', paste("Panel D_Lognitudinal_amyloid_PET", ".pdf", sep = "")), plot, width = 4, height = 3.5, units = "in", dpi = 600)
+
+rm(plot)
+```
+
+%%%%%%%%%%%%%%%%%%
+Plot TAU_limited anchored at first TAU scan
+%%%%%%%%%%%%%%%%
+
+```{r}
+plot <- ggplot(TAU_limited,
+                aes(x = time_exact_forward, y = new_idno, group = new_idno)) +
+  geom_line(size = 0.3, colour = "black") +
+  geom_point(aes(fill = two_group), size = 2, shape = 21, color = "black", stroke = 0.2) + 
+  theme_bw() + 
+  labs(title = "Longitudinal tau PET anchored at the first PET",
+       x = "Time (yrs)",
+       y = "Participants ordered by baseline cognition",
+       fill = "Diagnosis") +  # Change 'fill' to 'colour' for the legend title
+  theme(
+    plot.title = element_text(hjust = 0.5, size = 8),    # Set title size to 14
+    axis.title.x = element_text(size = 8),               # Set x-axis label size to 14
+    axis.title.y = element_text(size = 8),               # Set y-axis label size to 14
+    panel.border = element_blank(),                       # Remove the upper and right box lines
+    axis.line = element_line(color = "black"),            # Keep the axis lines
+    panel.grid.major.x = element_blank(),                 # Remove vertical grid lines
+    panel.grid.minor.x = element_blank(),    
+    panel.grid.major.y = element_blank(),                 # Remove horizontal grid lines
+    panel.grid.minor.y = element_blank(),
+    legend.background = element_rect(fill = "white", color = NA),  # White background for the legend
+    legend.box.background = element_blank(),              # Remove any box around the legend
+    axis.ticks.y = element_blank(),                       # Remove y-axis ticks
+    axis.text.y = element_blank()                         # Remove y-axis tick labels
+  ) + 
+  ylim(0,205) + xlim(0,5)
+
+print(plot)
+
+
+ggsave(file.path('/vf/users/MRPAD/All_non_MRI_data/ADNI_data/Make_figures/Finalized_Figure_and_results/Revision_to_JCI/Save_datapoint/Figure5/Figure5E/', paste("Panel E_Lognitudinal_Tau_PET", ".pdf", sep = "")), plot, width = 4, height = 3.5, units = "in", dpi = 600)
+
+
+rm(plot)
+```
+
+%%%%%%%%%%%%%%%%%%%
+Plot MRI anchored at first MRI
+%%%%%%%%%%%%%%%%
+
+CNDI in amyloid PET
+```{r}
+plot <- ggplot(MRI_in_AMY_limited,
+                aes(x = time_exact_forward, y = new_idno, group = new_idno)) +
+  geom_line(size = 0.3, colour = "black") +
+  geom_point(aes(fill = two_group), size = 2, shape = 21, color = "black", stroke = 0.2) + 
+  theme_bw() + 
+  labs(title = "Longitudinal CNDI anchored at the first MRI",
+       x = "Time (yrs)",
+       y = "Participants ordered by baseline cognition",
+       fill = "Diagnosis") +  # Change 'fill' to 'colour' for the legend title
+  theme(
+    plot.title = element_text(hjust = 0.5, size = 8),    # Set title size to 14
+    axis.title.x = element_text(size = 8),               # Set x-axis label size to 14
+    axis.title.y = element_text(size = 8),               # Set y-axis label size to 14
+    panel.border = element_blank(),                       # Remove the upper and right box lines
+    axis.line = element_line(color = "black"),            # Keep the axis lines
+    panel.grid.major.x = element_blank(),                 # Remove vertical grid lines
+    panel.grid.minor.x = element_blank(),    
+    panel.grid.major.y = element_blank(),                 # Remove horizontal grid lines
+    panel.grid.minor.y = element_blank(),
+    legend.background = element_rect(fill = "white", color = NA),  # White background for the legend
+    legend.box.background = element_blank(),              # Remove any box around the legend
+    axis.ticks.y = element_blank(),                       # Remove y-axis ticks
+    axis.text.y = element_blank()                         # Remove y-axis tick labels
+  ) + 
+  ylim(0,205) + xlim(0,5)
+
+print(plot)
+
+
+ggsave(file.path('/vf/users/MRPAD/All_non_MRI_data/ADNI_data/Make_figures/Finalized_Figure_and_results/Revision_to_JCI/Save_datapoint/Figure5/Figure5I/', paste("Panel I_Lognitudinal_MRI_scan_in_Amyloid_PET_cohort", ".pdf", sep = "")), plot, width = 4, height = 3.5, units = "in", dpi = 600)
+
+rm(plot)
+```
+
+%%%%%%%%%%%%%%%%%%%
+Plot MRI anchored at first MRI
+%%%%%%%%%%%%%%%%
+
+CNDI in amyloid PET
+```{r}
+plot <- ggplot(MRI_in_TAU_limited,
+                aes(x = time_exact_forward, y = new_idno, group = new_idno)) +
+  geom_line(size = 0.3, colour = "black") +
+  geom_point(aes(fill = two_group), size = 2, shape = 21, color = "black", stroke = 0.2) + 
+  theme_bw() + 
+  labs(title = "Longitudinal CNDI anchored at the first MRI",
+       x = "Time (yrs)",
+       y = "Participants ordered by baseline cognition",
+       fill = "Diagnosis") +  # Change 'fill' to 'colour' for the legend title
+  theme(
+    plot.title = element_text(hjust = 0.5, size = 8),    # Set title size to 14
+    axis.title.x = element_text(size = 8),               # Set x-axis label size to 14
+    axis.title.y = element_text(size = 8),               # Set y-axis label size to 14
+    panel.border = element_blank(),                       # Remove the upper and right box lines
+    axis.line = element_line(color = "black"),            # Keep the axis lines
+    panel.grid.major.x = element_blank(),                 # Remove vertical grid lines
+    panel.grid.minor.x = element_blank(),    
+    panel.grid.major.y = element_blank(),                 # Remove horizontal grid lines
+    panel.grid.minor.y = element_blank(),
+    legend.background = element_rect(fill = "white", color = NA),  # White background for the legend
+    legend.box.background = element_blank(),              # Remove any box around the legend
+    axis.ticks.y = element_blank(),                       # Remove y-axis ticks
+    axis.text.y = element_blank()                         # Remove y-axis tick labels
+  ) + 
+  ylim(0,205) + xlim(0,5)
+
+print(plot)
+
+
+ggsave(file.path('/vf/users/MRPAD/All_non_MRI_data/ADNI_data/Make_figures/Finalized_Figure_and_results/Revision_to_JCI/Save_datapoint/Figure5/Figure5J/', paste("Panel J_Lognitudinal_MRI_scan_in_TAU_PET_cohort", ".pdf", sep = "")), plot, width = 4, height = 3.5, units = "in", dpi = 600)
+
+rm(plot)
+```
+
+%%%%%%%%%%%%%%%%%%%
+Create a list to contain all the regression results
+%%%%%%%%%%%%%%%%
+```{r}
+fit_list <- list()
+```
+
+%%%%%%%%%%%%%%%%%%%
+Example analysis of amyloid PET CENTILOIDS
+%%%%%%%%%%%%%%%%%%%
+```{r}
+#Check if age is normalized at baseline
+sd(AMY_limited %>% filter(time_exact_forward==0) %>% pull(first_amy_age_norm))
+
+#check if sex, diagnosis, RID are factors
+class(AMY_limited$Sex)
+class(AMY_limited$two_group)
+class(AMY_limited$new_idno)
+
+#check if time is numeric
+class(AMY_limited$time_exact_forward)
+
+length(unique(AMY_limited$new_idno))
+
+formula <- as.formula(paste("CENTILOIDS", "~ first_amy_age_norm + time_exact_forward*two_group + Sex + (1|new_idno)"))
+
+model <- lmer(formula, data = AMY_limited)
+
+summary(model)
+
+fit_list$AMY_trajectory <- as.data.frame(
+  format(coef(summary(model)), scientific = TRUE, digits = 3)
+)
+```
+
+%%%%%%%%%%%%%%%%%%%
+Example plot of amyloid PET CENTILOIDS
+%%%%%%%%%%%%%%%%%%%
+```{r}
+col_name_clean = "CENTILOIDS"
+
+p_value <- summary(model)$coefficients["time_exact_forward:two_groupCN", "Pr(>|t|)"]
+    
+
+predictions <- ggpredict(model, terms = c(paste0("time_exact_forward[",
+                           paste(seq(from = 0, to = 5, length.out = 10), collapse = ", "), "]"), 'two_group'))
+
+pr <- ggplot(predictions, aes(x = x, y = predicted, color = group)) +
+  geom_line(size = 2) +
+  geom_ribbon(aes(ymin = conf.low, ymax = conf.high, fill = group), alpha = 0.4) +
+  
+  geom_line(data = AMY_limited, aes(x = time_exact_forward, y = !!sym(col_name_clean), group = new_idno, color = two_group), alpha = 0.2) + 
+  geom_point(data = AMY_limited, aes(x = time_exact_forward, y = !!sym(col_name_clean), group = new_idno, color = two_group), alpha = 0.2) + 
+  labs(
+    title = sprintf("p-value: %.4e", p_value),
+    x = "Time",
+    y = "CENTILOIDS",
+    color = "Group",
+    fill = "Group"
+  ) + ylim(-31,172) +
+  theme_bw()
+
+print(pr)
+
+ggsave(file.path('/vf/users/MRPAD/All_non_MRI_data/ADNI_data/Make_figures/Finalized_Figure_and_results/Revision_to_JCI/Save_datapoint/Figure5/Figure5D/', paste("Panel D_Amyloid_Centiloid_trojectory", ".pdf", sep = "")), pr, width = 4, height = 3.5, units = "in", dpi = 600)
+```
+
+%%%%%%%%%%%%%%%%%%%
+Example analysis of Tau PET META_TEMPORAL_SUVR
+%%%%%%%%%%%%%%%%%%%
+```{r}
+#Check if age is normalized at baseline
+sd(TAU_limited %>% filter(time_exact_forward==0) %>% pull(first_tau_age_norm))
+
+
+#check if sex, diagnosis, RID are factors
+class(TAU_limited$Sex)
+class(TAU_limited$two_group)
+class(TAU_limited$new_idno)
+
+#check if time is numeric
+class(TAU_limited$time_exact_forward)
+
+length(unique(TAU_limited$new_idno))
+
+formula <- as.formula(paste("META_TEMPORAL_SUVR", "~ first_tau_age_norm + time_exact_forward*two_group + Sex + (1|new_idno)"))
+
+model <- lmer(formula, data = TAU_limited)
+
+summary(model)
+
+fit_list$Tau_trajectory <- as.data.frame(
+  format(coef(summary(model)), scientific = TRUE, digits = 3)
+)
+```
+
+%%%%%%%%%%%%%%%%%%%
+Example plot of META_TEMPORAL_SUVR 
+%%%%%%%%%%%%%%%%%%%
+```{r}
+col_name_clean = "META_TEMPORAL_SUVR"
+
+p_value <- summary(model)$coefficients["time_exact_forward:two_groupCN", "Pr(>|t|)"]
+    
+
+predictions <- ggpredict(model, terms = c(paste0("time_exact_forward[",
+                           paste(seq(from = 0, to = 5, length.out = 10), collapse = ", "), "]"), 'two_group'))
+
+pr <- ggplot(predictions, aes(x = x, y = predicted, color = group)) +
+  geom_line(size = 2) +
+  geom_ribbon(aes(ymin = conf.low, ymax = conf.high, fill = group), alpha = 0.4) +
+  
+  geom_line(data = TAU_limited, aes(x = time_exact_forward, y = !!sym(col_name_clean), group = new_idno, color = two_group), alpha = 0.2) + 
+  geom_point(data = TAU_limited, aes(x = time_exact_forward, y = !!sym(col_name_clean), group = new_idno, color = two_group), alpha = 0.2) + 
+  labs(
+    title = sprintf("p-value: %.4e", p_value),
+    x = "Time",
+    y = "META_TEMPORAL_SUVR",
+    color = "Group",
+    fill = "Group"
+  ) + ylim(0.9,4.3) +
+  theme_bw()
+
+print(pr)
+
+ggsave(file.path('/vf/users/MRPAD/All_non_MRI_data/ADNI_data/Make_figures/Finalized_Figure_and_results/Revision_to_JCI/Save_datapoint/Figure5/Figure5E/', paste("Panel E_Tau_META_TEMPORAL_SUVR_trojectory", ".pdf", sep = "")), pr, width = 4, height = 3.5, units = "in", dpi = 600)
+```
+
+%%%%%%%%%%%%%%%%%%%
+Example analysis of CNDI whole brain in amyloid PET cohort
+%%%%%%%%%%%%%%%%%%%
+```{r}
+data <- MRI_in_AMY_limited
+
+length(unique(data$new_idno))
+
+#Check if age is normalized at baseline
+sd(data %>% filter(time_exact_forward==0) %>% pull(first_mri_age_norm))
+
+#Check if NDI is normalized at baseline
+sd(data %>% filter(time_exact_forward==0) %>% pull(ADI_CNODDI))
+
+#check if sex, diagnosis, RID are factors
+class(data$Sex)
+class(data$two_group)
+class(data$new_idno)
+
+#check if time is numeric
+class(data$time_exact_forward)
+
+formula <- as.formula(paste("ADI_CNODDI", "~ first_mri_age_norm + time_exact_forward*two_group + Sex + (1|new_idno)"))
+
+model <- lmer(formula, data = data)
+
+summary(model)
+
+fit_list$CNDI_inAmyloidPET_Trajectory <- as.data.frame(
+  format(coef(summary(model)), scientific = TRUE, digits = 3)
+)
+```
+
+
+%%%%%%%%%%%%%%%%%%%
+Example plot of CNDI whole brain in amyloid PET cohort
+%%%%%%%%%%%%%%%%%%%
+```{r}
+col_name_clean = "ADI_CNODDI"
+
+p_value <- summary(model)$coefficients["time_exact_forward:two_groupCN", "Pr(>|t|)"]
+    
+predictions <- ggpredict(model, terms = c(paste0("time_exact_forward[",
+                           paste(seq(from = 0, to = 5, length.out = 10), collapse = ", "), "]"), "two_group"))
+
+
+pr <- ggplot(predictions, aes(x = x, y = predicted, color = group)) +
+  geom_line(size = 2) +
+  geom_ribbon(aes(ymin = conf.low, ymax = conf.high, fill = group), alpha = 0.4) +
+  geom_line(data = data, aes(x = time_exact_forward, y = !!sym(col_name_clean), group = new_idno, color = two_group), alpha = 0.2) + 
+  geom_point(data = data, aes(x = time_exact_forward, y = !!sym(col_name_clean), group = new_idno, color = two_group), alpha = 0.2) + 
+  labs(
+    title = sprintf("p-value: %.4e", p_value),
+    x = "Time",
+    y = "Whole brain CNDI",
+    color = "Group",
+    fill = "Group"
+  ) + ylim(-2.5,2.5) +
+  theme_bw()
+
+print(pr)
+
+ggsave(file.path('/vf/users/MRPAD/All_non_MRI_data/ADNI_data/Make_figures/Finalized_Figure_and_results/Revision_to_JCI/Save_datapoint/Figure5/Figure5I/', paste("Panel I_CNDI_trojectory_in_Amyloid_PET_cohort", ".pdf", sep = "")), pr, width = 4, height = 3.5, units = "in", dpi = 600)
+```
+
+
+%%%%%%%%%%%%%%%%%%%
+Example analysis of CNDI whole brain in Tau PET cohort
+%%%%%%%%%%%%%%%%%%%
+```{r}
+data <- MRI_in_TAU_limited
+
+length(unique(data$new_idno))
+
+#Check if age is normalized at baseline
+sd(data %>% filter(time_exact_forward==0) %>% pull(first_mri_age_norm))
+
+#Check if NDI is normalized at baseline
+sd(data %>% filter(time_exact_forward==0) %>% pull(ADI_CNODDI))
+
+#check if sex, diagnosis, RID are factors
+class(data$Sex)
+class(data$two_group)
+class(data$new_idno)
+
+#check if time is numeric
+class(data$time_exact_forward)
+
+formula <- as.formula(paste("ADI_CNODDI", "~ first_mri_age_norm + time_exact_forward*two_group + Sex + (1|new_idno)"))
+
+model <- lmer(formula, data = data)
+
+summary(model)
+
+fit_list$CNDI_inTAUPET_Trajectory <- as.data.frame(
+  format(coef(summary(model)), scientific = TRUE, digits = 3)
+)
+```
+
+%%%%%%%%%%%%%%%%%%%
+Example plot of CNDI whole brain in Tau cohort
+%%%%%%%%%%%%%%%%%%%
+```{r}
+col_name_clean = "ADI_CNODDI"
+
+p_value <- summary(model)$coefficients["time_exact_forward:two_groupCN", "Pr(>|t|)"]
+    
+predictions <- ggpredict(model, terms = c(paste0("time_exact_forward[",
+                           paste(seq(from = 0, to = 5, length.out = 10), collapse = ", "), "]"), "two_group"))
+
+
+pr <- ggplot(predictions, aes(x = x, y = predicted, color = group)) +
+  geom_line(size = 2) +
+  geom_ribbon(aes(ymin = conf.low, ymax = conf.high, fill = group), alpha = 0.4) +
+  geom_line(data = data, aes(x = time_exact_forward, y = !!sym(col_name_clean), group = new_idno, color = two_group), alpha = 0.2) + 
+  geom_point(data = data, aes(x = time_exact_forward, y = !!sym(col_name_clean), group = new_idno, color = two_group), alpha = 0.2) + 
+  labs(
+    title = sprintf("p-value: %.4e", p_value),
+    x = "Time",
+    y = "Whole brain CNDI",
+    color = "Group",
+    fill = "Group"
+  ) + ylim(-2.5,2.5) +
+  theme_bw()
+
+print(pr)
+
+ggsave(file.path('/vf/users/MRPAD/All_non_MRI_data/ADNI_data/Make_figures/Finalized_Figure_and_results/Revision_to_JCI/Save_datapoint/Figure5/Figure5J/', paste("Panel J_CNDI_trojectory_in_Tau_PET_cohort", ".pdf", sep = "")), pr, width = 4, height = 3.5, units = "in", dpi = 600)
+```
+
+```{r}
+my_list <- lapply(fit_list, function(df) {
+  df <- cbind(Term = rownames(df), df)  # Add row names as a column
+  rownames(df) <- NULL  # Remove default row names
+  return(df)
+})
+
+my_list <- my_list[c("AMY_trajectory", "Tau_trajectory", 
+                     "CNDI_inAmyloidPET_Trajectory", "CNDI_inTAUPET_Trajectory")]
+
+
+write_xlsx(my_list, "/vf/users/MRPAD/All_non_MRI_data/ADNI_data/Make_figures/Finalized_Figure_and_results/Revision_to_JCI/Save_datapoint/Figure5/Results for figure 5DEIJ.xlsx")
+```

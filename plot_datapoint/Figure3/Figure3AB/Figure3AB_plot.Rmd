@@ -1,0 +1,130 @@
+---
+title: "Figure3"
+output:
+  html_document:
+    df_print: paged
+  pdf_document: default
+---
+
+Load packages
+```{r libraries, results = "hide", message = FALSE, warning = FALSE}
+library(tidyverse)
+library(readxl)
+library(ggpmisc)
+library(Matrix)
+library(lmerTest)
+require(cowplot)
+library(gridExtra)
+library(ggbeeswarm)
+library(reshape2)
+library(performance)
+library(ggeffects)
+require("gridExtra")
+library(latex2exp)
+library(stringr)
+library(ggtext)
+library(writexl)
+library(grid)
+library(rlang)
+library(purrr)
+library(ggpubr)
+library(fuzzyjoin)
+
+```
+
+```{r}
+MRI_to_predict_MMSE <- read_excel("/vf/users/MRPAD/All_non_MRI_data/ADNI_data/Make_figures/Finalized_Figure_and_results/Revision_to_JCI/Save_datapoint/Supporting data values.xlsx", sheet = "Figure3A")
+
+MRI_to_predict_CDRSB <- read_excel("/vf/users/MRPAD/All_non_MRI_data/ADNI_data/Make_figures/Finalized_Figure_and_results/Revision_to_JCI/Save_datapoint/Supporting data values.xlsx", sheet = "Figure3B")
+```
+
+
+%%%%%%%%%%%%%%%%%%%
+Plot MRI in relationship with prospective MMSE
+%%%%%%%%%%%%%%%%
+
+```{r}
+plot <- ggplot() +
+  geom_point(data = MRI_to_predict_MMSE %>% distinct(new_idno, .keep_all = T) %>% mutate(new_idno = as.numeric(new_idno)) %>% arrange(new_idno),
+             aes(x = time_exact_forward, y = new_idno, fill = two_group),
+             size = 2, shape = 21, color = "black", stroke = 0.2) +
+  geom_line(data = MRI_to_predict_MMSE %>% mutate(new_idno = as.numeric(new_idno)) %>% arrange(new_idno),
+            aes(x = time_to_mri, y = new_idno, group = new_idno),
+            size = 0.1, colour = "#F0E442") +
+  geom_point(data = MRI_to_predict_MMSE %>% mutate(new_idno = as.numeric(new_idno)) %>% arrange(new_idno),
+             aes(x = time_to_mri, y = new_idno),
+             size = 1, shape = 21, color = "black", , fill = "#F0E442", stroke = 0.2) +
+  theme_bw() + 
+  labs(title = "Longitudinal MRI and MMSE",
+       x = "Time (yrs)",
+       y = "Participants ordered by baseline cognition",
+       fill = "Diagnosis") + 
+  theme(
+    plot.title = element_text(hjust = 0.5, size = 8),
+    axis.title.x = element_text(size = 8),
+    axis.title.y = element_text(size = 8),
+    panel.border = element_blank(),
+    axis.line = element_line(color = "black"),
+    panel.grid.major.x = element_blank(),
+    panel.grid.minor.x = element_blank(),    
+    panel.grid.major.y = element_blank(),
+    panel.grid.minor.y = element_blank(),
+    legend.background = element_rect(fill = "white", color = NA),
+    legend.box.background = element_blank(),
+    axis.ticks.y = element_blank(),
+    axis.text.y = element_blank()
+  ) +
+  ylim(0,205)
+
+print(plot)
+
+
+ggsave(file.path('/vf/users/MRPAD/All_non_MRI_data/ADNI_data/Make_figures/Finalized_Figure_and_results/Revision_to_JCI/Save_datapoint/Figure3/Figure3AB/', paste("Panel A", ".pdf", sep = "")), plot, width = 3.9, height = 4.2, units = "in", dpi = 600)
+
+rm(plot)
+```
+
+%%%%%%%%%%%%%%%%%%%
+Plot MRI in relationship with future CDRSB
+%%%%%%%%%%%%%%%%
+
+```{r}
+plot <- ggplot() +
+  geom_point(data = MRI_to_predict_CDRSB %>% distinct(new_idno, .keep_all = T) %>% mutate(new_idno = as.numeric(new_idno)) %>% arrange(new_idno),
+             aes(x = time_exact_forward, y = new_idno, fill = two_group),
+             size = 2, shape = 21, color = "black", stroke = 0.2) +
+  geom_line(data = MRI_to_predict_CDRSB %>% mutate(RID = as.numeric(new_idno)) %>% arrange(new_idno),
+            aes(x = time_to_mri, y = new_idno, group = new_idno),
+            size = 0.1, colour = "#F0E442") +
+  geom_point(data = MRI_to_predict_CDRSB %>% mutate(new_idno = as.numeric(new_idno)) %>% arrange(new_idno),
+             aes(x = time_to_mri, y = new_idno),
+             size = 1, shape = 21, color = "black", , fill = "#F0E442", stroke = 0.2) +
+  theme_bw() + 
+  labs(title = "Longitudinal MRI and CDRSB",
+       x = "Time (yrs)",
+       y = "Participants ordered by baseline cognition",
+       fill = "Diagnosis") + 
+  theme(
+    plot.title = element_text(hjust = 0.5, size = 8),
+    axis.title.x = element_text(size = 8),
+    axis.title.y = element_text(size = 8),
+    panel.border = element_blank(),
+    axis.line = element_line(color = "black"),
+    panel.grid.major.x = element_blank(),
+    panel.grid.minor.x = element_blank(),    
+    panel.grid.major.y = element_blank(),
+    panel.grid.minor.y = element_blank(),
+    legend.background = element_rect(fill = "white", color = NA),
+    legend.box.background = element_blank(),
+    axis.ticks.y = element_blank(),
+    axis.text.y = element_blank()
+  ) +
+  ylim(0,205)
+
+print(plot)
+
+
+ggsave(file.path('/vf/users/MRPAD/All_non_MRI_data/ADNI_data/Make_figures/Finalized_Figure_and_results/Revision_to_JCI/Save_datapoint/Figure3/Figure3AB/', paste("Panel B", ".pdf", sep = "")), plot, width = 3.9, height = 4.2, units = "in", dpi = 600)
+
+rm(plot)
+```

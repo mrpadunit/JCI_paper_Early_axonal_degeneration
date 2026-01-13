@@ -1,0 +1,237 @@
+---
+title: "R Notebook"
+output:
+  html_document:
+    df_print: paged
+  pdf_document: default
+---
+
+
+Load packages
+```{r libraries}
+library(tidyverse)
+library(readxl)
+library(ggpmisc)
+library(Matrix)
+library(lmerTest)
+require(cowplot)
+library(gridExtra)
+library(ggbeeswarm)
+library(reshape2)
+library(performance)
+library(ggeffects)
+require("gridExtra")
+library(latex2exp)
+library(stringr)
+library(ggtext)
+library(writexl)
+library(grid)
+```
+
+```{r}
+data <- read_excel("/vf/users/MRPAD/All_non_MRI_data/ADNI_data/Make_figures/Finalized_Figure_and_results/Revision_to_JCI/Save_datapoint/Supporting data values.xlsx", sheet = "Figure2C") %>%
+  mutate(Sex = as.factor(Sex),
+         two_group = as.factor(two_group),
+         new_idno = as.factor(new_idno))
+```
+
+%%%%%%%%%%%%%%%%%%%
+Create a list to contain all the regression results
+%%%%%%%%%%%%%%%%
+```{r}
+fit_list <- list()
+```
+
+%%%%%%%%%%%%%%%%%%%
+Example analysis of ADI_NODDI whole brain
+%%%%%%%%%%%%%%%%%%%
+```{r}
+#Check if age is normalized at baseline
+sd(data %>% filter(time_exact_forward==0) %>% pull(first_mri_age_norm))
+
+#Check if NDI is normalized at baseline
+sd(data %>% filter(time_exact_forward==0) %>% pull(ADI_NODDI))
+
+#check if sex, diagnosis, RID are factors
+class(data$Sex)
+class(data$two_group)
+class(data$new_idno)
+
+#check if time is numeric
+class(data$time_exact_forward)
+
+formula <- as.formula(paste("ADI_NODDI", "~ first_mri_age_norm + time_exact_forward*two_group + Sex + (1|new_idno)"))
+
+model <- lmer(formula, data = data)
+
+summary(model)
+
+fit_list$NDI_trajectory <- as.data.frame(
+  format(coef(summary(model)), scientific = TRUE, digits = 3)
+)
+```
+
+%%%%%%%%%%%%%%%%%%%
+Example plot of ADI_NODDI whole brain
+%%%%%%%%%%%%%%%%%%%
+```{r}
+col_name_clean = "ADI_NODDI"
+
+p_value <- summary(model)$coefficients["time_exact_forward:two_groupCN", "Pr(>|t|)"]
+    
+predictions <- ggpredict(model, terms = c(paste0("time_exact_forward[",
+                           paste(seq(from = 0, to = 5, length.out = 10), collapse = ", "), "]"), "two_group"))
+
+
+pr <- ggplot(predictions, aes(x = x, y = predicted, color = group)) +
+  geom_line(size = 2) +
+  geom_ribbon(aes(ymin = conf.low, ymax = conf.high, fill = group), alpha = 0.4) +
+  geom_line(data = data, aes(x = time_exact_forward, y = !!sym(col_name_clean), group = new_idno, color = two_group), alpha = 0.2) + 
+  geom_point(data = data, aes(x = time_exact_forward, y = !!sym(col_name_clean), group = new_idno, color = two_group), alpha = 0.2) + 
+  labs(
+    title = sprintf("p-value: %.4e", p_value),
+    x = "Time",
+    y = "Whole brain NDI",
+    color = "Group",
+    fill = "Group"
+  ) + ylim(-2.5,2.5) +
+  theme_bw()
+
+print(pr)
+
+ggsave(file.path('/vf/users/MRPAD/All_non_MRI_data/ADNI_data/Make_figures/Finalized_Figure_and_results/Revision_to_JCI/Save_datapoint/Figure2/Figure2C/', paste("Panel c_NODDI", ".pdf", sep = "")), pr, width = 5, height = 4.3, units = "in", dpi = 600)
+```
+
+%%%%%%%%%%%%%%%%%%%
+Example analysis of ADI_CNODDI whole brain
+%%%%%%%%%%%%%%%%%%%
+```{r}
+#Check if age is normalized at baseline
+sd(data %>% filter(time_exact_forward==0) %>% pull(first_mri_age_norm))
+
+#Check if NDI is normalized at baseline
+sd(data %>% filter(time_exact_forward==0) %>% pull(ADI_CNODDI))
+
+#check if sex, diagnosis, RID are factors
+class(data$Sex)
+class(data$two_group)
+class(data$new_idno)
+
+#check if time is numeric
+class(data$time_exact_forward)
+
+formula <- as.formula(paste("ADI_CNODDI", "~ first_mri_age_norm + time_exact_forward*two_group + Sex + (1|new_idno)"))
+
+model <- lmer(formula, data = data)
+
+summary(model)
+
+fit_list$CNDI_trajectory <- as.data.frame(
+  format(coef(summary(model)), scientific = TRUE, digits = 3)
+)
+```
+
+
+%%%%%%%%%%%%%%%%%%%
+Example plot of ADI_CNODDI whole brain
+%%%%%%%%%%%%%%%%%%%
+```{r}
+col_name_clean = "ADI_CNODDI"
+
+p_value <- summary(model)$coefficients["time_exact_forward:two_groupCN", "Pr(>|t|)"]
+    
+predictions <- ggpredict(model, terms = c(paste0("time_exact_forward[",
+                           paste(seq(from = 0, to = 5, length.out = 10), collapse = ", "), "]"), "two_group"))
+
+
+pr <- ggplot(predictions, aes(x = x, y = predicted, color = group)) +
+  geom_line(size = 2) +
+  geom_ribbon(aes(ymin = conf.low, ymax = conf.high, fill = group), alpha = 0.4) +
+  geom_line(data = data, aes(x = time_exact_forward, y = !!sym(col_name_clean), group = new_idno, color = two_group), alpha = 0.2) + 
+  geom_point(data = data, aes(x = time_exact_forward, y = !!sym(col_name_clean), group = new_idno, color = two_group), alpha = 0.2) + 
+  labs(
+    title = sprintf("p-value: %.4e", p_value),
+    x = "Time",
+    y = "Whole brain CNDI",
+    color = "Group",
+    fill = "Group"
+  ) + ylim(-2.5,2.5) +
+  theme_bw()
+
+print(pr)
+
+ggsave(file.path('/vf/users/MRPAD/All_non_MRI_data/ADNI_data/Make_figures/Finalized_Figure_and_results/Revision_to_JCI/Save_datapoint/Figure2/Figure2C/', paste("Panel c_CNODDI", ".pdf", sep = "")), pr, width = 5, height = 4.3, units = "in", dpi = 600)
+```
+
+%%%%%%%%%%%%%%%%%%%
+Example analysis of ADI_SMI whole brain
+%%%%%%%%%%%%%%%%%%%
+```{r}
+#Check if age is normalized at baseline
+sd(data %>% filter(time_exact_forward==0) %>% pull(first_mri_age_norm))
+
+#Check if NDI is normalized at baseline
+sd(data %>% filter(time_exact_forward==0) %>% pull(ADI_SMI))
+
+#check if sex, diagnosis, RID are factors
+class(data$Sex)
+class(data$two_group)
+class(data$new_idno)
+
+#check if time is numeric
+class(data$time_exact_forward)
+
+formula <- as.formula(paste("ADI_SMI", "~ first_mri_age_norm + time_exact_forward*two_group + Sex + (1|new_idno)"))
+
+model <- lmer(formula, data = data)
+
+summary(model)
+
+fit_list$f_trajectory <- as.data.frame(
+  format(coef(summary(model)), scientific = TRUE, digits = 3)
+)
+```
+
+%%%%%%%%%%%%%%%%%%%
+Example plot of ADI_SMI whole brain
+%%%%%%%%%%%%%%%%%%%
+```{r}
+col_name_clean = "ADI_SMI"
+
+p_value <- summary(model)$coefficients["time_exact_forward:two_groupCN", "Pr(>|t|)"]
+    
+predictions <- ggpredict(model, terms = c(paste0("time_exact_forward[",
+                           paste(seq(from = 0, to = 5, length.out = 10), collapse = ", "), "]"), "two_group"))
+
+
+pr <- ggplot(predictions, aes(x = x, y = predicted, color = group)) +
+  geom_line(size = 2) +
+  geom_ribbon(aes(ymin = conf.low, ymax = conf.high, fill = group), alpha = 0.4) +
+  geom_line(data = data, aes(x = time_exact_forward, y = !!sym(col_name_clean), group = new_idno, color = two_group), alpha = 0.2) + 
+  geom_point(data = data, aes(x = time_exact_forward, y = !!sym(col_name_clean), group = new_idno, color = two_group), alpha = 0.2) + 
+  labs(
+    title = sprintf("p-value: %.4e", p_value),
+    x = "Time",
+    y = "ADI_SMI Whole brain",
+    color = "Group",
+    fill = "Group"
+  ) + ylim(-2.5,2.5) +
+  theme_bw()
+
+print(pr)
+ggsave(file.path('/vf/users/MRPAD/All_non_MRI_data/ADNI_data/Make_figures/Finalized_Figure_and_results/Revision_to_JCI/Save_datapoint/Figure2/Figure2C/', paste("Panel c_SMI", ".pdf", sep = "")), pr, width = 5, height = 4.3, units = "in", dpi = 600)
+```
+
+
+```{r}
+my_list <- lapply(fit_list, function(df) {
+  df <- cbind(Term = rownames(df), df)  # Add row names as a column
+  rownames(df) <- NULL  # Remove default row names
+  return(df)
+})
+
+my_list <- my_list[c("NDI_trajectory", "CNDI_trajectory", "f_trajectory")]
+
+
+write_xlsx(my_list, "/vf/users/MRPAD/All_non_MRI_data/ADNI_data/Make_figures/Finalized_Figure_and_results/Revision_to_JCI/Save_datapoint/Figure2/Figure2C/Results for figure 2.xlsx")
+```

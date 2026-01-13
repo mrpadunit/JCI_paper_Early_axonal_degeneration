@@ -1,0 +1,601 @@
+---
+title: "Figure7"
+output:
+  html_document:
+    df_print: paged
+  pdf_document: default
+---
+
+Load packages
+```{r libraries, results = "hide", message = FALSE, warning = FALSE}
+library(tidyverse)
+library(readxl)
+library(ggpmisc)
+library(Matrix)
+library(lmerTest)
+require(cowplot)
+library(gridExtra)
+library(ggbeeswarm)
+library(reshape2)
+library(performance)
+library(ggeffects)
+require("gridExtra")
+library(latex2exp)
+library(stringr)
+library(ggtext)
+library(writexl)
+library(grid)
+library(rlang)
+library(purrr)
+library(ggpubr)
+library(fuzzyjoin)
+
+```
+
+```{r}
+AMY_with_MMSE_limited <- read_excel("/vf/users/MRPAD/All_non_MRI_data/ADNI_data/Make_figures/Finalized_Figure_and_results/Revision_to_JCI/Save_datapoint/Supporting data values.xlsx", sheet = "Figure10A") %>%
+  mutate(Sex = as.factor(Sex),
+         two_group = as.factor(two_group))
+
+MRI_AMY_with_MMSE_limited <- read_excel("/vf/users/MRPAD/All_non_MRI_data/ADNI_data/Make_figures/Finalized_Figure_and_results/Revision_to_JCI/Save_datapoint/Supporting data values.xlsx", sheet = "Figure10B") %>%
+  mutate(Sex = as.factor(Sex),
+         two_group = as.factor(two_group))
+
+AMY_with_CDRSB_limited <- read_excel("/vf/users/MRPAD/All_non_MRI_data/ADNI_data/Make_figures/Finalized_Figure_and_results/Revision_to_JCI/Save_datapoint/Supporting data values.xlsx", sheet = "Figure10C") %>%
+  mutate(Sex = as.factor(Sex),
+         two_group = as.factor(two_group))
+
+MRI_AMY_with_CDRSB_limited <- read_excel("/vf/users/MRPAD/All_non_MRI_data/ADNI_data/Make_figures/Finalized_Figure_and_results/Revision_to_JCI/Save_datapoint/Supporting data values.xlsx", sheet = "Figure10D") %>%
+  mutate(Sex = as.factor(Sex),
+         two_group = as.factor(two_group))
+```
+
+```{r}
+TAU_with_MMSE_limited <- read_excel("/vf/users/MRPAD/All_non_MRI_data/ADNI_data/Make_figures/Finalized_Figure_and_results/Revision_to_JCI/Save_datapoint/Supporting data values.xlsx", sheet = "Figure11A") %>%
+  mutate(Sex = as.factor(Sex),
+         two_group = as.factor(two_group))
+
+MRI_TAU_with_MMSE_limited <- read_excel("/vf/users/MRPAD/All_non_MRI_data/ADNI_data/Make_figures/Finalized_Figure_and_results/Revision_to_JCI/Save_datapoint/Supporting data values.xlsx", sheet = "Figure11B") %>%
+  mutate(Sex = as.factor(Sex),
+         two_group = as.factor(two_group))
+
+TAU_with_CDRSB_limited <- read_excel("/vf/users/MRPAD/All_non_MRI_data/ADNI_data/Make_figures/Finalized_Figure_and_results/Revision_to_JCI/Save_datapoint/Supporting data values.xlsx", sheet = "Figure11C") %>%
+  mutate(Sex = as.factor(Sex),
+         two_group = as.factor(two_group))
+
+MRI_TAU_with_CDRSB_limited <- read_excel("/vf/users/MRPAD/All_non_MRI_data/ADNI_data/Make_figures/Finalized_Figure_and_results/Revision_to_JCI/Save_datapoint/Supporting data values.xlsx", sheet = "Figure11D") %>%
+  mutate(Sex = as.factor(Sex),
+         two_group = as.factor(two_group))
+```
+
+
+%%%%%%%%%%%%%%%%%%%
+Create a list to contain all the regression results
+%%%%%%%%%%%%%%%%
+```{r}
+fit_list <- list()
+```
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+Plot function for distribution of biomarker and cognition
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+```{r}
+make_longitudinal_mri_cognition_plot <- function(
+  data = NULL,
+  figure_name = NULL,
+  out_dir = NULL,
+  y_max = 205,
+  xlim_vec = c(-1, 16),              # <- new input
+  title = "Longitudinal MRI and cognition",
+  time_var = "time_exact_forward",
+  id_var = "new_idno",
+  group_var = "two_group",
+  filter_var = "MMSE",
+  offset_var = NULL
+) {
+  require(dplyr); require(ggplot2); require(rlang)
+
+  df <- data %>%
+    dplyr::filter(!is.na(.data[[filter_var]])) %>%
+    dplyr::mutate(new_idno = as.numeric(.data[["new_idno"]])) %>%
+    dplyr::arrange(new_idno)
+
+  x_overlay <- if (is.null(offset_var)) quo(.data[[time_var]]) else quo(.data[[time_var]] + .data[[offset_var]])
+
+  p <- ggplot() +
+    geom_line(data = df, aes(x = .data[[time_var]], y = .data[[id_var]], group = .data[[id_var]]),
+              size = 0.15, colour = "black") +
+    geom_point(data = df, aes(x = .data[[time_var]], y = .data[[id_var]], fill = .data[[group_var]]),
+               size = 1, shape = 21, color = "black", stroke = 0.1) +
+    geom_line(data = df, aes(x = !!x_overlay, y = .data[[id_var]], group = .data[[id_var]]),
+              size = 0.1, colour = "#F0E442") +
+    geom_point(data = df, aes(x = !!x_overlay, y = .data[[id_var]]),
+               size = 0.5, shape = 21, color = "black", fill = "#F0E442", stroke = 0.1) +
+    theme_bw() +
+    labs(title = title, x = "Time (yrs)", y = "Participants ordered by baseline cognition", fill = "Diagnosis") +
+    theme(
+      plot.title = element_text(hjust = 0.5, size = 8),
+      axis.title.x = element_text(size = 8),
+      axis.title.y = element_text(size = 8),
+      panel.border = element_blank(),
+      axis.line = element_line(color = "black"),
+      panel.grid.major = element_blank(),
+      panel.grid.minor = element_blank(),
+      legend.background = element_rect(fill = "white", color = NA),
+      legend.box.background = element_blank(),
+      axis.ticks.y = element_blank(),
+      axis.text.y = element_blank()
+    ) +
+    coord_cartesian(
+      xlim = xlim_vec,
+      ylim = if (is.null(y_max)) NULL else c(0, y_max)
+    )
+
+  if (!is.null(out_dir) && !is.null(figure_name)) {
+    dir.create(out_dir, showWarnings = FALSE, recursive = TRUE)
+    #ggsave(file.path(out_dir, paste0(figure_name, ".png")), p, width = 4, height = 3.5, units = "in", dpi = 600)
+    ggsave(file.path(out_dir, paste0(figure_name, ".pdf")), p, width = 4, height = 3.5, units = "in", dpi = 600)
+  }
+
+  invisible(p)
+}
+
+```
+
+
+
+```{r}
+p <- make_longitudinal_mri_cognition_plot(
+  data = AMY_with_MMSE_limited,
+  figure_name = "Panel A_AMY_PET_with_MMSE_limited",
+  out_dir = "/vf/users/MRPAD/All_non_MRI_data/ADNI_data/Make_figures/Finalized_Figure_and_results/Revision_to_JCI/Save_datapoint/Figure10and11/Figure10/",
+  xlim_vec = c(0, 5),
+  y_max = 205,
+  filter_var = "MMSE" 
+)
+print(p)
+```
+
+```{r}
+p <- make_longitudinal_mri_cognition_plot(
+  data = AMY_with_CDRSB_limited,
+  figure_name = "Panel B_AMY_PET_with_CDRSB_limited",
+  out_dir = "/vf/users/MRPAD/All_non_MRI_data/ADNI_data/Make_figures/Finalized_Figure_and_results/Revision_to_JCI/Save_datapoint/Figure10and11/Figure10/",
+  xlim_vec = c(0, 5),
+  y_max = 205,
+  filter_var = "CDRSB" 
+)
+print(p)
+```
+
+```{r}
+p <- make_longitudinal_mri_cognition_plot(
+  data = MRI_AMY_with_MMSE_limited,
+  figure_name = "Panel C_MRI_AMY_PET_with_MMSE_limited",
+  out_dir = "/vf/users/MRPAD/All_non_MRI_data/ADNI_data/Make_figures/Finalized_Figure_and_results/Revision_to_JCI/Save_datapoint/Figure10and11/Figure10/",
+  xlim_vec = c(0, 5),
+  y_max = 205,
+  filter_var = "MMSE" 
+)
+print(p)
+```
+
+```{r}
+p <- make_longitudinal_mri_cognition_plot(
+  data = MRI_AMY_with_CDRSB_limited,
+  figure_name = "Panel D_MRI_AMY_PET_with_CDRSB_limited",
+  out_dir = "/vf/users/MRPAD/All_non_MRI_data/ADNI_data/Make_figures/Finalized_Figure_and_results/Revision_to_JCI/Save_datapoint/Figure10and11/Figure10/",
+  xlim_vec = c(0, 5),
+  y_max = 205,
+  filter_var = "CDRSB" 
+)
+print(p)
+```
+
+```{r}
+p <- make_longitudinal_mri_cognition_plot(
+  data = TAU_with_MMSE_limited,
+  figure_name = "Panel A_TAU_PET_with_MMSE_limited",
+  out_dir = "/vf/users/MRPAD/All_non_MRI_data/ADNI_data/Make_figures/Finalized_Figure_and_results/Revision_to_JCI/Save_datapoint/Figure10and11/Figure11/",
+  xlim_vec = c(0, 5),
+  y_max = 205,
+  filter_var = "MMSE" 
+)
+print(p)
+```
+
+```{r}
+p <- make_longitudinal_mri_cognition_plot(
+  data = TAU_with_CDRSB_limited,
+  figure_name = "Panel B_TAU_PET_with_CDRSB_limited",
+  out_dir = "/vf/users/MRPAD/All_non_MRI_data/ADNI_data/Make_figures/Finalized_Figure_and_results/Revision_to_JCI/Save_datapoint/Figure10and11/Figure11/",
+  xlim_vec = c(0, 5),
+  y_max = 205,
+  filter_var = "CDRSB" 
+)
+print(p)
+```
+
+```{r}
+p <- make_longitudinal_mri_cognition_plot(
+  data = MRI_TAU_with_MMSE_limited,
+  figure_name = "Panel C_MRI_TAU_PET_with_MMSE_limited",
+  out_dir = "/vf/users/MRPAD/All_non_MRI_data/ADNI_data/Make_figures/Finalized_Figure_and_results/Revision_to_JCI/Save_datapoint/Figure10and11/Figure11/",
+  xlim_vec = c(0, 5),
+  y_max = 205,
+  filter_var = "MMSE" 
+)
+print(p)
+```
+
+```{r}
+p <- make_longitudinal_mri_cognition_plot(
+  data = MRI_TAU_with_CDRSB_limited,
+  figure_name = "Panel D_MRI_TAU_PET_with_CDRSB_limited",
+  out_dir = "/vf/users/MRPAD/All_non_MRI_data/ADNI_data/Make_figures/Finalized_Figure_and_results/Revision_to_JCI/Save_datapoint/Figure10and11/Figure11/",
+  xlim_vec = c(0, 5),
+  y_max = 205,
+  filter_var = "CDRSB" 
+)
+print(p)
+```
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+Plot function for changes of biomarker associated with changes in cognition
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+```{r}
+make_biomarker_plot_simple <- function(
+  data,
+  figure_name = "Figure",
+  out_dir = NULL,
+  xlim_vec = c(-3, 3),
+  ylim_vec = c(-13, 6),
+  congtion = "MMSE",
+  biomarker_change = "biomarker_change",
+  add_pred_arrow = TRUE,          # <— new
+  arrow_group = "CI",             # which group's curve to annotate
+  arrow_side  = "left"            # "left" or "right"
+) {
+  # ---- minimal deps ----
+  require(dplyr); require(ggplot2); require(ggeffects); require(lme4); require(grid); require(purrr)
+
+  # ---- fixed column names (adjust here if your schema changes) ----
+  group_var            <- "two_group"
+  subject_id           <- "new_idno"
+  time_var             <- "time_exact_forward"
+  age_tie              <- "Age"
+  age_norm             <- "Age_norm"
+  sex_var              <- "Sex"
+  rid_var              <- "new_idno"
+  biomarker_baseline   <- "biomarker_baseline"
+  ref_group            <- "CI"
+  n_points             <- 40
+
+  # ---- model ----
+  data_model <- data %>%
+    mutate(!!group_var := forcats::fct_relevel(.data[[group_var]], ref_group))
+
+  outcome_change <- paste0(congtion, "_change")
+  fml <- as.formula(
+    paste0(outcome_change, " ~ ",
+           sex_var, " + ", age_norm, " + ",
+           group_var, "*`", biomarker_change, "` + ",
+           group_var, "*", biomarker_baseline, " + (1 | ", rid_var, ")")
+  )
+  model <- lmer(fml, data = data_model)
+
+  # ---- predictions: inclusive per-group grids ----
+  ranges <- data_model %>%
+    group_by(.data[[group_var]]) %>%
+    summarise(
+      min_val = min(.data[[biomarker_change]], na.rm = TRUE),
+      max_val = max(.data[[biomarker_change]], na.rm = TRUE),
+      .groups = "drop"
+    ) %>%
+    rename(group_level = !!group_var)
+
+  terms_with_values <- function(var, vals) {
+    sprintf("%s [%s]", var, paste(format(vals, scientific = FALSE, trim = TRUE), collapse = ","))
+  }
+
+  pred_list <- pmap(ranges, function(group_level, min_val, max_val) {
+    x_vals <- seq(min_val, max_val, length.out = n_points)
+    ggpredict(
+      model,
+      terms = c(
+        terms_with_values(biomarker_change, x_vals),
+        sprintf("%s [%s]", group_var, group_level)
+      )
+    )
+  })
+  pred <- bind_rows(pred_list) %>% rename(!!group_var := group)
+
+  # ---- consecutive segments (true time order) ----
+  segments_all <- data_model %>%
+    group_by(.data[[subject_id]]) %>%
+    arrange(.data[[time_var]], .data[[age_tie]], .by_group = TRUE) %>%
+    mutate(
+      x0 = dplyr::lag(.data[[biomarker_change]]),
+      y0 = dplyr::lag(.data[[outcome_change]]),
+      t0 = dplyr::lag(.data[[time_var]])
+    ) %>%
+    filter(!is.na(x0), !is.na(y0)) %>%
+    transmute(
+      !!subject_id := .data[[subject_id]],
+      !!group_var  := .data[[group_var]],
+      x0, y0,
+      x1 = .data[[biomarker_change]],
+      y1 = .data[[outcome_change]],
+      t0, t1 = .data[[time_var]]
+    ) %>%
+    ungroup()
+
+  segments_last <- segments_all %>%
+    group_by(.data[[subject_id]]) %>%
+    filter(t1 == max(t1)) %>%
+    ungroup()
+
+  # ---- base plot ----
+  p <- ggplot() +
+    geom_point(
+      data = data_model,
+      aes(x = .data[[biomarker_change]], y = .data[[outcome_change]],
+          color = .data[[group_var]], group = .data[[subject_id]]),
+      size = 0.2, alpha = 0.2
+    ) +
+    geom_segment(
+      data = segments_all,
+      aes(x = x0, y = y0, xend = x1, yend = y1,
+          color = .data[[group_var]], group = .data[[subject_id]]),
+      size = 0.2, lineend = "butt", alpha = 0.2
+    ) +
+    geom_segment(
+      data = segments_last,
+      aes(x = x0, y = y0, xend = x1, yend = y1,
+          color = .data[[group_var]], group = .data[[subject_id]]),
+      arrow = arrow(type = "closed", length = unit(0.04, "inches")),
+      size = 0.2, lineend = "butt", alpha = 0.2
+    ) +
+    geom_line(data = pred, aes(x = x, y = predicted, color = .data[[group_var]]), size = 0.5) +
+    geom_ribbon(data = pred, aes(x = x, ymin = conf.low, ymax = conf.high, fill = .data[[group_var]]), alpha = 0.4) +
+    labs(
+      title = "Predicted Effect by Group",
+      x = "ADI changes from baseline",
+      y = paste("Predicted", congtion, "change"),
+      color = "Group", fill = "Group"
+    ) +
+    coord_cartesian(xlim = xlim_vec, ylim = ylim_vec) +
+    theme_bw() +
+    facet_wrap(as.formula(paste("~", group_var)))
+
+  # ---- arrow on CI predicted line, leftmost end ----
+  if (isTRUE(add_pred_arrow)) {
+    pa <- pred %>%
+      dplyr::filter(.data[[group_var]] == arrow_group) %>%
+      arrange(x)
+
+    if (nrow(pa) >= 2) {
+      pred_arrow <-
+        if (identical(arrow_side, "left")) {
+          pa %>% slice(1:2) %>%
+            summarise(
+              x0 = last(x), y0 = last(predicted),
+              x1 = first(x), y1 = first(predicted),
+              !!group_var := arrow_group,
+              .groups = "drop"
+            )
+        } else {
+          pa %>% slice((n()-1):n()) %>%
+            summarise(
+              x0 = first(x), y0 = first(predicted),
+              x1 = last(x),  y1 = last(predicted),
+              !!group_var := arrow_group,
+              .groups = "drop"
+            )
+        }
+
+      p <- p +
+        geom_segment(
+          data = pred_arrow,
+          aes(x = x0, y = y0, xend = x1, yend = y1, color = .data[[group_var]]),
+          arrow = arrow(type = "closed", length = unit(0.05, "inches")),
+          size = 0.5,
+          inherit.aes = FALSE
+        )
+    }
+  }
+
+  # ---- save if requested ----
+  if (!is.null(out_dir)) {
+    dir.create(out_dir, showWarnings = FALSE, recursive = TRUE)
+    #ggsave(file.path(out_dir, paste0(figure_name, ".png")), p, width = 6, height = 3, units = "in", dpi = 600)
+    ggsave(file.path(out_dir, paste0(figure_name, ".pdf")), p, width = 6, height = 3, units = "in", dpi = 600)
+  }
+
+  invisible(list(plot = p, model = model, pred = pred))
+}
+
+```
+
+```{r}
+res <- make_biomarker_plot_simple(
+  data = AMY_with_MMSE_limited,
+  figure_name = "Panel A_AMY_associate_with_MMSE_limited",
+  out_dir = "/vf/users/MRPAD/All_non_MRI_data/ADNI_data/Make_figures/Finalized_Figure_and_results/Revision_to_JCI/Save_datapoint/Figure10and11/Figure10/",
+  xlim_vec = c(-55, 55),
+  ylim_vec = c(-15, 7),
+  congtion = "MMSE",
+  add_pred_arrow = TRUE,
+  arrow_side  = "right"  
+)
+
+print(res$plot)
+print(summary(res$model))
+
+fit_list$AMY_and_MMSE_limited <- as.data.frame(
+  format(coef(summary(res$model)), scientific = TRUE, digits = 3)
+)
+```
+
+```{r}
+res <- make_biomarker_plot_simple(
+  data = AMY_with_CDRSB_limited,
+  figure_name = "Panel B_AMY_associate_with_CDRSB_limited",
+  out_dir = "/vf/users/MRPAD/All_non_MRI_data/ADNI_data/Make_figures/Finalized_Figure_and_results/Revision_to_JCI/Save_datapoint/Figure10and11/Figure10/",
+  xlim_vec = c(-55, 55),
+  ylim_vec = c(-3.5, 13),
+  congtion = "CDRSB",
+  add_pred_arrow = TRUE,
+  arrow_side  = "right"  
+)
+
+print(res$plot)
+print(summary(res$model))
+
+fit_list$AMY_and_CDRSB_limited <- as.data.frame(
+  format(coef(summary(res$model)), scientific = TRUE, digits = 3)
+)
+```
+
+```{r}
+res <- make_biomarker_plot_simple(
+  data = MRI_AMY_with_MMSE_limited,
+  figure_name = "Panel C_MRI_AMY_associate_with_MMSE_limited",
+  out_dir = "/vf/users/MRPAD/All_non_MRI_data/ADNI_data/Make_figures/Finalized_Figure_and_results/Revision_to_JCI/Save_datapoint/Figure10and11/Figure10/",
+  xlim_vec = c(-3, 3),
+  ylim_vec = c(-13, 6),
+  congtion = "MMSE",
+  add_pred_arrow = TRUE,
+  arrow_side  = "left"  
+)
+
+print(res$plot)
+print(summary(res$model))
+
+fit_list$MRI_AMY_and_MMSE_limited <- as.data.frame(
+  format(coef(summary(res$model)), scientific = TRUE, digits = 3)
+)
+```
+
+```{r}
+res <- make_biomarker_plot_simple(
+  data = MRI_AMY_with_CDRSB_limited,
+  figure_name = "Panel D_MRI_AMY_associate_with_CDRSB_limited",
+  out_dir = "/vf/users/MRPAD/All_non_MRI_data/ADNI_data/Make_figures/Finalized_Figure_and_results/Revision_to_JCI/Save_datapoint/Figure10and11/Figure10/",
+  xlim_vec = c(-3, 3),
+  ylim_vec = c(-2.5, 6.5),
+  congtion = "CDRSB",
+  add_pred_arrow = TRUE,
+  arrow_side  = "left"  
+)
+
+print(res$plot)
+print(summary(res$model))
+
+fit_list$MRI_AMY_and_CDRSB_limited <- as.data.frame(
+  format(coef(summary(res$model)), scientific = TRUE, digits = 3)
+)
+```
+
+```{r}
+res <- make_biomarker_plot_simple(
+  data = TAU_with_MMSE_limited,
+  figure_name = "Panel A_TAU_associate_with_MMSE_limited",
+  out_dir = "/vf/users/MRPAD/All_non_MRI_data/ADNI_data/Make_figures/Finalized_Figure_and_results/Revision_to_JCI/Save_datapoint/Figure10and11/Figure11/",
+  xlim_vec = c(-0.4, 1.2),
+  ylim_vec = c(-13, 6),
+  congtion = "MMSE",
+  add_pred_arrow = FALSE,
+  arrow_side  = "right"  
+)
+
+print(res$plot)
+print(summary(res$model)) 
+
+fit_list$TAU_and_MMSE_limited <- as.data.frame(
+  format(coef(summary(res$model)), scientific = TRUE, digits = 3)
+)
+```
+
+```{r}
+res <- make_biomarker_plot_simple(
+  data = TAU_with_CDRSB_limited,
+  figure_name = "Panel B_TAU_associate_with_CDRSB_limited",
+  out_dir = "/vf/users/MRPAD/All_non_MRI_data/ADNI_data/Make_figures/Finalized_Figure_and_results/Revision_to_JCI/Save_datapoint/Figure10and11/Figure11/",
+  xlim_vec = c(-0.4, 1.2),
+  ylim_vec = c(-3.5, 13),
+  congtion = "CDRSB",
+  add_pred_arrow = FALSE,
+  arrow_side  = "right"  
+)
+
+print(res$plot)
+print(summary(res$model))
+
+fit_list$TAU_and_CDRSB_limited <- as.data.frame(
+  format(coef(summary(res$model)), scientific = TRUE, digits = 3)
+)
+```
+
+```{r}
+res <- make_biomarker_plot_simple(
+  data = MRI_TAU_with_MMSE_limited,
+  figure_name = "Panel C_MRI_TAU_associate_with_MMSE_limited",
+  out_dir = "/vf/users/MRPAD/All_non_MRI_data/ADNI_data/Make_figures/Finalized_Figure_and_results/Revision_to_JCI/Save_datapoint/Figure10and11/Figure11/",
+  xlim_vec = c(-3, 3),
+  ylim_vec = c(-13, 6),
+  congtion = "MMSE",
+  add_pred_arrow = TRUE,
+  arrow_side  = "left"  
+)
+
+print(res$plot)
+print(summary(res$model))
+
+fit_list$MRI_TAU_and_MMSE_limited <- as.data.frame(
+  format(coef(summary(res$model)), scientific = TRUE, digits = 3)
+)
+```
+
+
+```{r}
+res <- make_biomarker_plot_simple(
+  data = MRI_TAU_with_CDRSB_limited,
+  figure_name = "Panel D_MRI_TAU_associate_with_CDRSB_limited",
+  out_dir = "/vf/users/MRPAD/All_non_MRI_data/ADNI_data/Make_figures/Finalized_Figure_and_results/Revision_to_JCI/Save_datapoint/Figure10and11/Figure11/",
+  xlim_vec = c(-3, 3),
+  ylim_vec = c(-2.5, 6.5),
+  congtion = "CDRSB",
+  add_pred_arrow = TRUE,
+  arrow_side  = "left"  
+)
+
+print(res$plot)
+print(summary(res$model))
+
+fit_list$MRI_TAU_and_CDRSB_limited <- as.data.frame(
+  format(coef(summary(res$model)), scientific = TRUE, digits = 3)
+)
+```
+
+
+
+
+```{r}
+my_list <- lapply(fit_list, function(df) {
+  df <- cbind(Term = rownames(df), df)  # Add row names as a column
+  rownames(df) <- NULL  # Remove default row names
+  return(df)
+})
+
+my_list <- my_list[c("AMY_and_MMSE_limited", "AMY_and_CDRSB_limited",
+                     "TAU_and_MMSE_limited", "TAU_and_CDRSB_limited",
+                     "MRI_AMY_and_MMSE_limited", "MRI_AMY_and_CDRSB_limited",
+                     "MRI_TAU_and_MMSE_limited", "MRI_TAU_and_CDRSB_limited")]
+
+
+write_xlsx(my_list, "/vf/users/MRPAD/All_non_MRI_data/ADNI_data/Make_figures/Finalized_Figure_and_results/Revision_to_JCI/Save_datapoint/Figure10and11/Results for figure10and11.xlsx")
+```
+
+

@@ -1,0 +1,73 @@
+---
+title: "R Notebook"
+output:
+  html_document:
+    df_print: paged
+  pdf_document: default
+---
+
+
+Load packages
+```{r libraries}
+library(tidyverse)
+library(readxl)
+library(ggpmisc)
+library(Matrix)
+library(lmerTest)
+require(cowplot)
+library(gridExtra)
+library(ggbeeswarm)
+library(reshape2)
+library(performance)
+library(ggeffects)
+require("gridExtra")
+library(latex2exp)
+library(stringr)
+library(ggtext)
+library(writexl)
+library(grid)
+```
+
+
+```{r}
+ROIs <- read_excel("/vf/users/MRPAD/All_non_MRI_data/ADNI_data/Make_figures/Finalized_Figure_and_results/Revision_to_JCI/Save_datapoint/Supporting data values.xlsx", sheet = "Figure2A")
+```
+
+%%%%%%%%%%%%%%%%%%%
+Plot MRI distribution
+%%%%%%%%%%%%%%%%%%%
+
+```{r}
+plot <- ggplot(ROIs,
+                aes(x = time_exact_forward, y = new_idno, group = new_idno)) +
+  geom_line(size = 0.3, colour = "black") +
+  geom_point(aes(fill = two_group), size = 2, shape = 21, color = "black", stroke = 0.2) + 
+  theme_bw() + 
+  labs(title = "Longitudinal MRI scans anchored at the first MRI",
+       x = "Time (yrs)",
+       y = "Participants ordered by baseline cognition",
+       fill = "Diagnosis") +  # Change 'fill' to 'colour' for the legend title
+  theme(
+    plot.title = element_text(hjust = 0.5, size = 8),    # Set title size to 14
+    axis.title.x = element_text(size = 8),               # Set x-axis label size to 14
+    axis.title.y = element_text(size = 8),               # Set y-axis label size to 14
+    panel.border = element_blank(),                       # Remove the upper and right box lines
+    axis.line = element_line(color = "black"),            # Keep the axis lines
+    panel.grid.major.x = element_blank(),                 # Remove vertical grid lines
+    panel.grid.minor.x = element_blank(),    
+    panel.grid.major.y = element_blank(),                 # Remove horizontal grid lines
+    panel.grid.minor.y = element_blank(),
+    legend.background = element_rect(fill = "white", color = NA),  # White background for the legend
+    legend.box.background = element_blank(),              # Remove any box around the legend
+    axis.ticks.y = element_blank(),                       # Remove y-axis ticks
+    axis.text.y = element_blank()                         # Remove y-axis tick labels
+  ) + 
+  ylim(0,205)
+
+print(plot)
+
+
+ggsave(file.path('/vf/users/MRPAD/All_non_MRI_data/ADNI_data/Make_figures/Finalized_Figure_and_results/Revision_to_JCI/Save_datapoint/Figure2/Figure2A/', paste("Panel a", ".pdf", sep = "")), plot, width = 3.9, height = 4.2, units = "in", dpi = 600)
+
+rm(plot)
+```

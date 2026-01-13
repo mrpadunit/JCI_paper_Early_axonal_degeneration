@@ -1,0 +1,278 @@
+---
+title: "R Notebook"
+output:
+  html_document:
+    df_print: paged
+  pdf_document: default
+---
+
+
+Load packages
+```{r libraries}
+library(tidyverse)
+library(readxl)
+library(ggpmisc)
+library(Matrix)
+library(lmerTest)
+require(cowplot)
+library(gridExtra)
+library(ggbeeswarm)
+library(reshape2)
+library(ggeffects)
+require("gridExtra")
+library(latex2exp)
+library(stringr)
+library(ggtext)
+library(writexl)
+library(grid)
+
+library(lme4)
+library(performance)
+library(see)
+```
+
+
+```{r}
+ROIs <- read_excel("/vf/users/MRPAD/All_non_MRI_data/ADNI_data/Make_figures/Finalized_Figure_and_results/Revision_to_JCI/Save_datapoint/Supporting data values.xlsx", sheet = "Figure1D")
+```
+
+Generate panel d statistics for CN vs CI
+```{r}
+ROIs %>% 
+  filter(time_exact_forward == 0) %>%
+  group_by(two_group) %>%
+  summarize(n = n())
+
+ROIs %>%
+  filter(time_exact_forward == 0) %>%
+  group_by(Sex, two_group) %>%
+  summarize(n = n(), .groups = "drop")
+
+ROIs %>%
+  group_by(two_group, new_idno) %>%
+  summarize(n_measurements = n(), .groups = "drop") %>%
+  group_by(two_group) %>%
+  summarize(
+    mean_measurements = mean(n_measurements),
+    median_measurements = median(n_measurements),
+    sd_measurements = sd(n_measurements)
+  )
+
+ROIs %>%
+  group_by(two_group, new_idno) %>%
+  summarize(first_age = min(Age_at_mri), .groups = "drop") %>%
+  group_by(two_group) %>%
+  summarize(
+    mean_age = mean(first_age),
+    median_age = median(first_age),
+    sd_age = sd(first_age)
+  )
+
+ROIs %>%
+  group_by(two_group, new_idno) %>%
+  summarize(span = max(Age_at_mri) - min(Age_at_mri), .groups = "drop") %>%
+  group_by(two_group) %>%
+  summarize(
+    mean_span = mean(span),
+    median_span = median(span),
+    sd_span = sd(span)
+  )
+
+
+ROIs %>%
+  filter(time_exact_forward == 0) %>%
+  with(table(two_group, CDGLOBAL))
+
+ROIs %>%
+  filter(time_exact_forward == 0) %>%
+  group_by(two_group) %>%
+  summarize(
+    mean_WMH = mean(TOTAL_WMH_brain, na.rm = T),
+    median_WMH = median(TOTAL_WMH_brain, na.rm = T),
+    sd_WMH = sd(TOTAL_WMH_brain, na.rm = T)
+  )
+```
+
+The age and sex at baseline between CI and CN were statistically significance (p = XYZ), (Fig. 1d)
+```{r}
+baseline_data <- ROIs %>%
+  filter(time_exact_forward == 0)  # get baseline data
+
+# T-test for age
+ggplot(ROIs, aes(x = first_mri_age)) +
+  geom_histogram(bins = 10, fill = "steelblue") +
+  facet_wrap(~ two_group) +
+  labs(x = "Age", y = "Count", title = "Age Distribution by Diagnosis") +
+  theme_minimal()
+
+baseline_data %>%
+  group_by(two_group) %>%
+  summarize(mean_age = mean(first_mri_age, na.rm = TRUE),
+            sd_age = sd(first_mri_age, na.rm = TRUE))
+
+age_test <- t.test(first_mri_age ~ two_group, data = baseline_data)
+age_p <- signif(age_test$p.value, 3)
+
+# Chi-squared test for sex
+sex_table <- table(baseline_data$Sex, baseline_data$two_group)
+sex_table
+sex_test <- chisq.test(sex_table)
+sex_p <- signif(sex_test$p.value, 3)
+
+# Chi-squared / Fisher test for Global CDR
+cdr_table <- table(baseline_data$CDGLOBAL, baseline_data$two_group)
+if(any(chisq.test(cdr_table)$expected < 5)) {
+  cdr_test <- fisher.test(cdr_table)
+} else {
+  cdr_test <- chisq.test(cdr_table)
+}
+cdr_p <- signif(cdr_test$p.value, 3)
+
+# Wilcoxon rank-sum test for WMH (continuous, skewed)
+wmh_test <- wilcox.test(TOTAL_WMH_brain ~ two_group, data = baseline_data)
+wmh_p <- signif(wmh_test$p.value, 3)
+
+# Output summary
+cat(sprintf(
+  "The age, sex, global CDR, and WMH burden at baseline between CI and CN were statistically tested (p = %s for age, %s for sex, %s for CDR, %s for WMH). (Fig. 1d)\n",
+  age_p, sex_p, cdr_p, wmh_p
+))
+
+```
+
+```{r}
+df <- ROIs %>%
+  group_by(two_group, new_idno) %>%
+  summarize(
+    n_measurements = n(),
+    span = max(Age_at_mri) - min(Age_at_mri),
+    .groups = "drop"
+  )
+
+cat("=== Wilcoxon tests ===\n")
+
+print(wilcox.test(n_measurements ~ two_group, data = df))
+print(wilcox.test(span ~ two_group, data = df))
+
+```
+
+
+Generate panel d statistics for Female vs Male
+```{r}
+ROIs %>% 
+  filter(time_exact_forward == 0) %>%
+  group_by(Sex) %>%
+  summarize(n = n())
+
+ROIs %>%
+  filter(time_exact_forward == 0) %>%
+  group_by(Sex, two_group) %>%
+  summarize(n = n(), .groups = "drop")
+
+ROIs %>%
+  group_by(Sex, new_idno) %>%
+  summarize(n_measurements = n(), .groups = "drop") %>%
+  group_by(Sex) %>%
+  summarize(
+    mean_measurements = mean(n_measurements),
+    median_measurements = median(n_measurements),
+    sd_measurements = sd(n_measurements)
+  )
+
+ROIs %>%
+  group_by(Sex, new_idno) %>%
+  summarize(first_age = min(Age_at_mri), .groups = "drop") %>%
+  group_by(Sex) %>%
+  summarize(
+    mean_age = mean(first_age),
+    median_age = median(first_age),
+    sd_age = sd(first_age)
+  )
+
+ROIs %>%
+  group_by(Sex, new_idno) %>%
+  summarize(span = max(Age_at_mri) - min(Age_at_mri), .groups = "drop") %>%
+  group_by(Sex) %>%
+  summarize(
+    mean_span = mean(span),
+    median_span = median(span),
+    sd_span = sd(span)
+  )
+
+
+ROIs %>%
+  filter(time_exact_forward == 0) %>%
+  with(table(Sex, CDGLOBAL))
+
+ROIs %>%
+  filter(time_exact_forward == 0) %>%
+  group_by(Sex) %>%
+  summarize(
+    mean_WMH = mean(TOTAL_WMH_brain, na.rm = T),
+    median_WMH = median(TOTAL_WMH_brain, na.rm = T),
+    sd_WMH = sd(TOTAL_WMH_brain, na.rm = T)
+  )
+
+```
+
+Statistically significance for demographics for Female vs Male
+```{r}
+baseline_data <- ROIs %>%
+  filter(time_exact_forward == 0)  # get baseline data
+
+# T-test for age
+ggplot(ROIs, aes(x = first_mri_age)) +
+  geom_histogram(bins = 10, fill = "steelblue") +
+  facet_wrap(~ Sex) +
+  labs(x = "Age", y = "Count", title = "Age Distribution by Diagnosis") +
+  theme_minimal()
+
+baseline_data %>%
+  group_by(Sex) %>%
+  summarize(mean_age = mean(first_mri_age, na.rm = TRUE),
+            sd_age = sd(first_mri_age, na.rm = TRUE))
+
+age_test <- t.test(first_mri_age ~ Sex, data = baseline_data)
+age_p <- signif(age_test$p.value, 3)
+
+# Chi-squared test for Diagnosis
+dig_table <- table(baseline_data$two_group, baseline_data$Sex)
+dig_table
+dig_test <- chisq.test(dig_table)
+dig_p <- signif(dig_test$p.value, 3)
+
+# Chi-squared / Fisher test for Global CDR
+cdr_table <- table(baseline_data$CDGLOBAL, baseline_data$Sex)
+if(any(chisq.test(cdr_table)$expected < 5)) {
+  cdr_test <- fisher.test(cdr_table)
+} else {
+  cdr_test <- chisq.test(cdr_table)
+}
+cdr_p <- signif(cdr_test$p.value, 3)
+
+# Wilcoxon rank-sum test for WMH (continuous, skewed)
+wmh_test <- wilcox.test(TOTAL_WMH_brain ~ Sex, data = baseline_data)
+wmh_p <- signif(wmh_test$p.value, 3)
+
+# Output summary
+cat(sprintf(
+  "The age, sex, global CDR, and WMH burden at baseline between CI and CN were statistically tested (p = %s for age, %s for Diagnosis, %s for CDR, %s for WMH). (Fig. 1d)\n",
+  age_p, dig_p, cdr_p, wmh_p
+))
+
+```
+```{r}
+df <- ROIs %>%
+  group_by(Sex, new_idno) %>%
+  summarize(
+    n_measurements = n(),
+    span = max(Age_at_mri) - min(Age_at_mri),
+    .groups = "drop"
+  )
+
+cat("=== Wilcoxon tests ===\n")
+
+print(wilcox.test(n_measurements ~ Sex, data = df))
+print(wilcox.test(span ~ Sex, data = df))
+
+```

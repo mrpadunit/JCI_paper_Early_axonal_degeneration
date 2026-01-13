@@ -1,0 +1,461 @@
+---
+title: "Figure6 MRI part"
+output:
+  html_document:
+    df_print: paged
+  pdf_document: default
+---
+
+Load packages
+```{r libraries, results = "hide", message = FALSE, warning = FALSE}
+library(tidyverse)
+library(readxl)
+library(ggpmisc)
+library(Matrix)
+library(lmerTest)
+require(cowplot)
+library(gridExtra)
+library(ggbeeswarm)
+library(reshape2)
+library(performance)
+library(ggeffects)
+require("gridExtra")
+library(latex2exp)
+library(stringr)
+library(ggtext)
+library(writexl)
+library(grid)
+library(rlang)
+library(purrr)
+library(ggpubr)
+library(fuzzyjoin)
+```
+
+```{r}
+Amyloid_PET_to_predict_MMSE <- read_excel("/vf/users/MRPAD/All_non_MRI_data/ADNI_data/Make_figures/Finalized_Figure_and_results/Revision_to_JCI/Save_datapoint/Supporting data values.xlsx", sheet = "Figure7A") %>%
+  mutate(Sex = as.factor(Sex),
+         two_group = as.factor(two_group))
+
+MRI_limited_to_Amyloid_PET_to_predict_MMSE <- read_excel("/vf/users/MRPAD/All_non_MRI_data/ADNI_data/Make_figures/Finalized_Figure_and_results/Revision_to_JCI/Save_datapoint/Supporting data values.xlsx", sheet = "Figure7B") %>%
+  mutate(Sex = as.factor(Sex),
+         two_group = as.factor(two_group))
+
+Amyloid_PET_to_predict_CDRSB <- read_excel("/vf/users/MRPAD/All_non_MRI_data/ADNI_data/Make_figures/Finalized_Figure_and_results/Revision_to_JCI/Save_datapoint/Supporting data values.xlsx", sheet = "Figure7C") %>%
+  mutate(Sex = as.factor(Sex),
+         two_group = as.factor(two_group))
+
+MRI_limited_to_Amyloid_PET_to_predict_CDRSB <- read_excel("/vf/users/MRPAD/All_non_MRI_data/ADNI_data/Make_figures/Finalized_Figure_and_results/Revision_to_JCI/Save_datapoint/Supporting data values.xlsx", sheet = "Figure7D") %>%
+  mutate(Sex = as.factor(Sex),
+         two_group = as.factor(two_group))
+```
+
+```{r}
+Tau_PET_to_predict_MMSE <- read_excel("/vf/users/MRPAD/All_non_MRI_data/ADNI_data/Make_figures/Finalized_Figure_and_results/Revision_to_JCI/Save_datapoint/Supporting data values.xlsx", sheet = "Figure8A") %>%
+  mutate(Sex = as.factor(Sex),
+         two_group = as.factor(two_group))
+
+MRI_limited_to_Tau_PET_to_predict_MMSE <- read_excel("/vf/users/MRPAD/All_non_MRI_data/ADNI_data/Make_figures/Finalized_Figure_and_results/Revision_to_JCI/Save_datapoint/Supporting data values.xlsx", sheet = "Figure8B") %>%
+  mutate(Sex = as.factor(Sex),
+         two_group = as.factor(two_group))
+
+Tau_PET_to_predict_CDRSB <- read_excel("/vf/users/MRPAD/All_non_MRI_data/ADNI_data/Make_figures/Finalized_Figure_and_results/Revision_to_JCI/Save_datapoint/Supporting data values.xlsx", sheet = "Figure8C") %>%
+  mutate(Sex = as.factor(Sex),
+         two_group = as.factor(two_group))
+
+MRI_limited_to_Tau_PET_to_predict_CDRSB <- read_excel("/vf/users/MRPAD/All_non_MRI_data/ADNI_data/Make_figures/Finalized_Figure_and_results/Revision_to_JCI/Save_datapoint/Supporting data values.xlsx", sheet = "Figure8D") %>%
+  mutate(Sex = as.factor(Sex),
+         two_group = as.factor(two_group))
+```
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+distribution plot function
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+```{r}
+make_distribution_plot <- function(data, figure_name, title, out_dir) {
+  
+  p <- ggplot() +
+    geom_point(
+      data = data %>% distinct(new_idno, .keep_all = TRUE) %>% 
+        mutate(new_idno = as.numeric(new_idno)) %>% arrange(new_idno),
+      aes(x = time_exact_forward, y = new_idno, fill = two_group),
+      size = 2, shape = 21, color = "black", stroke = 0.2
+    ) +
+    geom_line(
+      data = data %>% mutate(new_idno = as.numeric(new_idno)) %>% arrange(new_idno),
+      aes(x = time_to_biomarker, y = new_idno, group = new_idno),
+      size = 0.1, colour = "#F0E442"
+    ) +
+    geom_point(
+      data = data %>% mutate(new_idno = as.numeric(new_idno)) %>% arrange(new_idno),
+      aes(x = time_to_biomarker, y = new_idno),
+      size = 1, shape = 21, color = "black", fill = "#F0E442", stroke = 0.2
+    ) +
+    theme_bw() +
+    labs(
+      title = title,
+      x = "Time (yrs)",
+      y = "Participants ordered by baseline cognition",
+      fill = "Diagnosis"
+    ) +
+    theme(
+      plot.title = element_text(hjust = 0.5, size = 8),
+      axis.title.x = element_text(size = 8),
+      axis.title.y = element_text(size = 8),
+      panel.border = element_blank(),
+      axis.line = element_line(color = "black"),
+      panel.grid = element_blank(),
+      legend.background = element_rect(fill = "white", color = NA),
+      legend.box.background = element_blank(),
+      axis.ticks.y = element_blank(),
+      axis.text.y = element_blank()
+    ) +
+    ylim(0, 205) + xlim(-0.5, 5)
+  
+  # save both png and pdf
+  # ggsave(file.path(out_dir, paste0(figure_name, ".png")), p,
+  #        width = 3.5, height = 3, units = "in", dpi = 600)
+  ggsave(file.path(out_dir, paste0(figure_name, ".pdf")), p,
+         width = 3.5, height = 3, units = "in", dpi = 600)
+  
+  return(p)
+}
+```
+
+
+```{r}
+make_distribution_plot(
+  data = Amyloid_PET_to_predict_MMSE,
+  figure_name = "Panel A_Amyloid_PET_and_future_MMSE",
+  title = "Panel A_Amyloid PET and future MMSE distribution",
+  out_dir = "/vf/users/MRPAD/All_non_MRI_data/ADNI_data/Make_figures/Finalized_Figure_and_results/Revision_to_JCI/Save_datapoint/Figure7and8/Figure7/"
+)
+
+make_distribution_plot(
+  data = MRI_limited_to_Amyloid_PET_to_predict_MMSE %>% mutate(time_to_biomarker = time_to_mri),
+  figure_name = "Panel B_MRI_and_future_MMSE_limited_to_Amyloid_PET",
+  title = "Panel B_MRI and future MMSE distribution",
+  out_dir = "/vf/users/MRPAD/All_non_MRI_data/ADNI_data/Make_figures/Finalized_Figure_and_results/Revision_to_JCI/Save_datapoint/Figure7and8/Figure7/"
+)
+
+make_distribution_plot(
+  data = Amyloid_PET_to_predict_CDRSB,
+  figure_name = "Panel C_Amyloid_PET_and_future_CDRSB",
+  title = "Panel C_Amyloid PET and future CDRSB distribution",
+  out_dir = "/vf/users/MRPAD/All_non_MRI_data/ADNI_data/Make_figures/Finalized_Figure_and_results/Revision_to_JCI/Save_datapoint/Figure7and8/Figure7/"
+)
+
+make_distribution_plot(
+  data = MRI_limited_to_Amyloid_PET_to_predict_CDRSB %>% mutate(time_to_biomarker = time_to_mri),
+  figure_name = "Panel D_MRI_and_future_CDRSB_limited_to_Amyloid_PET",
+  title = "Panel D_MRI and future CDRSB distribution",
+  out_dir = "/vf/users/MRPAD/All_non_MRI_data/ADNI_data/Make_figures/Finalized_Figure_and_results/Revision_to_JCI/Save_datapoint/Figure7and8/Figure7/"
+)
+```
+
+
+```{r}
+make_distribution_plot(
+  data = Tau_PET_to_predict_MMSE,
+  figure_name = "Panel A_Tau_PET_and_future_MMSE",
+  title = "Panel A_Tau PET and future MMSE distribution",
+  out_dir = "/vf/users/MRPAD/All_non_MRI_data/ADNI_data/Make_figures/Finalized_Figure_and_results/Revision_to_JCI/Save_datapoint/Figure7and8/Figure8/"
+)
+
+make_distribution_plot(
+  data = MRI_limited_to_Tau_PET_to_predict_MMSE %>% mutate(time_to_biomarker = time_to_mri),
+  figure_name = "Panel B_MRI_and_future_MMSE_limited_to_Tau_PET",
+  title = "Panel B_MRI and future MMSE distribution",
+  out_dir = "/vf/users/MRPAD/All_non_MRI_data/ADNI_data/Make_figures/Finalized_Figure_and_results/Revision_to_JCI/Save_datapoint/Figure7and8/Figure8/"
+)
+
+make_distribution_plot(
+  data = Tau_PET_to_predict_CDRSB,
+  figure_name = "Panel C_Tau_PET_and_future_CDRSB",
+  title = "Panel C_Tau PET and future CDRSB distribution",
+  out_dir = "/vf/users/MRPAD/All_non_MRI_data/ADNI_data/Make_figures/Finalized_Figure_and_results/Revision_to_JCI/Save_datapoint/Figure7and8/Figure8/"
+)
+
+make_distribution_plot(
+  data = MRI_limited_to_Tau_PET_to_predict_CDRSB %>% mutate(time_to_biomarker = time_to_mri),
+  figure_name = "Panel D_MRI_and_future_CDRSB_limited_to_Tau_PET",
+  title = "Panel D_MRI and future CDRSB distribution",
+  out_dir = "/vf/users/MRPAD/All_non_MRI_data/ADNI_data/Make_figures/Finalized_Figure_and_results/Revision_to_JCI/Save_datapoint/Figure7and8/Figure8/"
+)
+```
+
+%%%%%%%%%%%%%%%%%%%
+Create a list to contain all the regression results
+%%%%%%%%%%%%%%%%
+```{r}
+fit_list <- list()
+```
+
+
+```{r}
+make_biomarker_predicts_cognition <- function(data,
+                                              biomarker_col = "biomarker",
+                                              cognition = "MMSE",
+                                              Normalization_method = "zscore",
+                                              out_dir,
+                                              figure_name = "biomarker_predicts_future_cognition",
+                                              width = 6, height = 3, dpi = 600,
+                                              ylim_rng = c(15, 32)) {
+  require(dplyr)
+  require(ggplot2)
+  require(lme4)
+  require(ggeffects)
+  require(bestNormalize)
+  require(rlang)  # tidy eval
+
+  biomarker_sym <- rlang::sym(biomarker_col)
+
+  # --- baseline summary stats (one per new_idno) ---
+  base_mean_sd <- data %>%
+    distinct(new_idno, .keep_all = TRUE) %>%
+    summarize(
+      age_mean  = mean(first_biomarker_age, na.rm = TRUE),
+      age_sd    = sd(first_biomarker_age,   na.rm = TRUE),
+      biom_mean = mean(!!biomarker_sym,     na.rm = TRUE),
+      biom_sd   = sd(!!biomarker_sym,       na.rm = TRUE)
+    )
+
+  # --- normalization branch ---
+  ord_norm_obj <- NULL
+  if (Normalization_method == "orderNorm") {
+    baseline_vals <- data %>%
+      filter(time_exact_forward == 0) %>%
+      distinct(new_idno, .keep_all = TRUE) %>%
+      pull(!!biomarker_sym)
+
+    ord_norm_obj <- bestNormalize::orderNorm(baseline_vals[!is.na(baseline_vals)])
+
+    data <- data %>%
+      mutate(
+        first_biomarker_age_norm = (first_biomarker_age - base_mean_sd$age_mean) / base_mean_sd$age_sd,
+        biomarker_norm           = predict(ord_norm_obj, newdata = !!biomarker_sym),
+        facet                    = two_group
+      )
+  } else if (Normalization_method == "zscore") {
+    data <- data %>%
+      mutate(
+        first_biomarker_age_norm = (first_biomarker_age - base_mean_sd$age_mean) / base_mean_sd$age_sd,
+        biomarker_norm           = (!!biomarker_sym - base_mean_sd$biom_mean) / base_mean_sd$biom_sd,
+        facet                    = two_group
+      )
+  } else {
+    stop("Normalization_method must be either 'orderNorm' or 'zscore'")
+  }
+
+  # factors
+  data$two_group <- as.factor(data$two_group)
+  data <- within(data, two_group <- stats::relevel(two_group, ref = "CI"))
+
+  # quantiles of normalized biomarker (one per new_idno)
+  quant2 <- data %>%
+    distinct(new_idno, .keep_all = TRUE) %>%
+    pull(biomarker_norm) %>%
+    quantile(probs = c(0.25, 0.50, 0.75), na.rm = TRUE)
+  quant2_labels <- as.character(quant2)
+
+  # --- model (cognition as outcome) ---
+  # MMSE ~ first_biomarker_age_norm + Sex + two_group*time_to_biomarker*biomarker_norm + (1|new_idno)
+  fml <- as.formula(
+    paste0(cognition,
+           " ~ first_biomarker_age_norm + Sex + two_group*time_to_biomarker*biomarker_norm + (1|new_idno)")
+  )
+  fit <- lmer(fml, data = data)
+
+  # predictions grid
+  predictions <- ggeffects::ggpredict(
+    fit,
+    terms = c(
+      paste0("time_to_biomarker[", paste(seq(0, 6, length.out = 10), collapse = ", "), "]"),
+      paste0("biomarker_norm[", paste(quant2[c('25%','50%','75%')], collapse = ", "), "]"),
+      "two_group"
+    )
+  )
+
+  # --- plot ---
+  pr <- ggplot() +
+    geom_line(data = predictions, aes(x = x, y = predicted, color = group), size = 1) +
+    geom_ribbon(data = predictions, aes(x = x, ymin = conf.low, ymax = conf.high, fill = group), alpha = 0.2) +
+    labs(
+      x = "Time",
+      y = cognition,
+      color = "Quantiles",
+      fill  = "Quantiles"
+    ) +
+    facet_wrap(~ facet) +
+    theme_bw() +
+    scale_color_manual(
+      values = setNames(c("red", "blue", "green"), quant2_labels),
+      labels = setNames(c("Low", "Middle", "High"), quant2_labels)
+    ) +
+    scale_fill_manual(
+      values = setNames(c("red", "blue", "green"), quant2_labels),
+      labels = setNames(c("Low", "Middle", "High"), quant2_labels)
+    ) +
+    ylim(ylim_rng) + xlim(0, 6)
+
+  print(pr)
+
+  # --- save ---
+  if (!dir.exists(out_dir)) dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
+  # ggsave(file.path(out_dir, paste0(figure_name, ".png")), pr, width = width, height = height, units = "in", dpi = dpi)
+  ggsave(file.path(out_dir, paste0(figure_name, ".pdf")), pr, width = width, height = height, units = "in", dpi = dpi)
+
+  # --- return ---
+  coef_tbl <- as.data.frame(format(coef(summary(fit)), scientific = TRUE, digits = 3))
+  invisible(list(
+    fit = fit,
+    coef_table = coef_tbl,
+    plot = pr,
+    ord_norm = ord_norm_obj,
+    base_mean_sd = base_mean_sd,
+    quantiles = quant2
+  ))
+}
+
+
+```
+
+
+```{r}
+res <- make_biomarker_predicts_cognition(
+  data = Amyloid_PET_to_predict_MMSE %>% mutate(first_biomarker_age = first_amy_age),
+  biomarker_col = "CENTILOIDS",
+  cognition = "MMSE",
+  Normalization_method = "orderNorm",
+  out_dir = "/vf/users/MRPAD/All_non_MRI_data/ADNI_data/Make_figures/Finalized_Figure_and_results/Revision_to_JCI/Save_datapoint/Figure7and8/Figure7/",
+  figure_name = "Panel A_Amyloid_PET_predicts_future_MMSE",
+  ylim_rng = c(15, 32)
+)
+
+fit_list$Amyloid_PET_to_predict_MMSE <- res$coef_table
+```
+
+```{r}
+res <- make_biomarker_predicts_cognition(
+  data = MRI_limited_to_Amyloid_PET_to_predict_MMSE %>% mutate(time_to_biomarker = time_to_mri,
+                                                               first_biomarker_age = first_mri_age),
+  biomarker_col = "ADI_CNODDI",
+  cognition = "MMSE",
+  Normalization_method = "orderNorm",
+  out_dir = "/vf/users/MRPAD/All_non_MRI_data/ADNI_data/Make_figures/Finalized_Figure_and_results/Revision_to_JCI/Save_datapoint/Figure7and8/Figure7/",
+  figure_name = "Panel B_MRI_limited_to_Amyloid_PET_to_predict_MMSE",
+  ylim_rng = c(15, 32)
+)
+
+fit_list$MRI_limited_to_Amyloid_PET_to_predict_MMSE <- res$coef_table
+```
+
+```{r}
+res <- make_biomarker_predicts_cognition(
+  data = Amyloid_PET_to_predict_CDRSB %>% mutate(first_biomarker_age = first_amy_age),
+  biomarker_col = "CENTILOIDS",
+  cognition = "CDRSB",
+  Normalization_method = "orderNorm",
+  out_dir = "/vf/users/MRPAD/All_non_MRI_data/ADNI_data/Make_figures/Finalized_Figure_and_results/Revision_to_JCI/Save_datapoint/Figure7and8/Figure7/",
+  figure_name = "Panel C_Amyloid_PET_predicts_future_CDRSB",
+  ylim_rng = c(-1.5,8)
+)
+
+fit_list$Amyloid_PET_to_predict_CDRSB <- res$coef_table
+```
+
+```{r}
+res <- make_biomarker_predicts_cognition(
+  data = MRI_limited_to_Amyloid_PET_to_predict_CDRSB %>% mutate(time_to_biomarker = time_to_mri,
+                                                               first_biomarker_age = first_mri_age),
+  biomarker_col = "ADI_CNODDI",
+  cognition = "CDRSB",
+  Normalization_method = "orderNorm",
+  out_dir = "/vf/users/MRPAD/All_non_MRI_data/ADNI_data/Make_figures/Finalized_Figure_and_results/Revision_to_JCI/Save_datapoint/Figure7and8/Figure7/",
+  figure_name = "Panel D_MRI_limited_to_Amyloid_PET_to_predict_CDRSB",
+  ylim_rng = c(-1.5,8)
+)
+
+fit_list$MRI_limited_to_Amyloid_PET_to_predict_CDRSB <- res$coef_table
+```
+
+```{r}
+res <- make_biomarker_predicts_cognition(
+  data = Tau_PET_to_predict_MMSE %>% mutate(first_biomarker_age = first_tau_age),
+  biomarker_col = "META_TEMPORAL_SUVR",
+  cognition = "MMSE",
+  Normalization_method = "orderNorm",
+  out_dir = "/vf/users/MRPAD/All_non_MRI_data/ADNI_data/Make_figures/Finalized_Figure_and_results/Revision_to_JCI/Save_datapoint/Figure7and8/Figure8/",
+  figure_name = "Panel A_Tau_PET_predicts_future_MMSE",
+  ylim_rng = c(15, 32)
+)
+
+fit_list$Tau_PET_to_predict_MMSE <- res$coef_table
+```
+
+```{r}
+res <- make_biomarker_predicts_cognition(
+  data = MRI_limited_to_Tau_PET_to_predict_MMSE %>% mutate(time_to_biomarker = time_to_mri,
+                                                               first_biomarker_age = first_mri_age),
+  biomarker_col = "ADI_CNODDI",
+  cognition = "MMSE",
+  Normalization_method = "orderNorm",
+  out_dir = "/vf/users/MRPAD/All_non_MRI_data/ADNI_data/Make_figures/Finalized_Figure_and_results/Revision_to_JCI/Save_datapoint/Figure7and8/Figure8/",
+  figure_name = "Panel B_MRI_limited_to_Tau_PET_to_predict_MMSE",
+  ylim_rng = c(15, 32)
+)
+
+fit_list$MRI_limited_to_Tau_PET_to_predict_MMSE <- res$coef_table
+```
+
+```{r}
+res <- make_biomarker_predicts_cognition(
+  data = Tau_PET_to_predict_CDRSB %>% mutate(first_biomarker_age = first_tau_age),
+  biomarker_col = "META_TEMPORAL_SUVR",
+  cognition = "CDRSB",
+  Normalization_method = "orderNorm",
+  out_dir = "/vf/users/MRPAD/All_non_MRI_data/ADNI_data/Make_figures/Finalized_Figure_and_results/Revision_to_JCI/Save_datapoint/Figure7and8/Figure8/",
+  figure_name = "Panel C_Tau_PET_predicts_future_CDRSB",
+  ylim_rng = c(-1.5,8)
+)
+
+fit_list$Tau_PET_to_predict_CDRSB <- res$coef_table
+```
+
+```{r}
+res <- make_biomarker_predicts_cognition(
+  data = MRI_limited_to_Tau_PET_to_predict_CDRSB %>% mutate(time_to_biomarker = time_to_mri,
+                                                                first_biomarker_age = first_mri_age),
+  biomarker_col = "ADI_CNODDI",
+  cognition = "CDRSB",
+  Normalization_method = "orderNorm",
+  out_dir = "/vf/users/MRPAD/All_non_MRI_data/ADNI_data/Make_figures/Finalized_Figure_and_results/Revision_to_JCI/Save_datapoint/Figure7and8/Figure8/",
+  figure_name = "Panel D_MRI_limited_to_Tau_PET_to_predict_CDRSB",
+  ylim_rng = c(-1.5,8)
+)
+
+fit_list$MRI_limited_to_Tau_PET_to_predict_CDRSB <- res$coef_table
+```
+
+```{r}
+my_list <- lapply(fit_list, function(df) {
+  df <- cbind(Term = rownames(df), df)  # Add row names as a column
+  rownames(df) <- NULL  # Remove default row names
+  return(df)
+})
+
+my_list <- my_list[c("Amyloid_PET_to_predict_MMSE", "MRI_limited_to_Amyloid_PET_to_predict_MMSE",
+                     "Amyloid_PET_to_predict_CDRSB", "MRI_limited_to_Amyloid_PET_to_predict_CDRSB",
+                     "Tau_PET_to_predict_MMSE", "MRI_limited_to_Tau_PET_to_predict_MMSE",
+                     "Tau_PET_to_predict_CDRSB", "MRI_limited_to_Tau_PET_to_predict_CDRSB")]
+
+names(my_list) <- c("Amyloid_MMSE", "MRI_Amyloid_MMSE",
+                    "Amyloid_CDRSB", "MRI_Amyloid_CDRSB",
+                    "Tau_MMSE", "MRI_Tau_MMSE",
+                    "Tau_CDRSB", "MRI_Tau_CDRSB")
+
+write_xlsx(my_list, "/vf/users/MRPAD/All_non_MRI_data/ADNI_data/Make_figures/Finalized_Figure_and_results/Revision_to_JCI/Save_datapoint/Figure7and8/Results for figure7and8.xlsx")
+```
+
+
+
